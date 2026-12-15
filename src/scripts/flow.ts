@@ -80,7 +80,7 @@ function contact(ctx: CanvasRenderingContext2D, p: Pulse, size: number, compact:
     ctx.fill()
   }
   if (t < .28) {
-    ctx.globalAlpha = .87 * strength * (1 - t / .28) ** 2
+    ctx.globalAlpha = .58 * strength * rise * (1 - t / .28) ** 2
     ctx.beginPath()
     ctx.arc(0, 0, 3 + 15 * (1 - (1 - t / .28) ** 3), 0, TAU)
     ctx.fill()
@@ -91,7 +91,8 @@ function contact(ctx: CanvasRenderingContext2D, p: Pulse, size: number, compact:
 export function mountFlow(canvas: HTMLCanvasElement | null) {
   const ctx = canvas?.getContext('2d')
   const coarse = matchMedia('(pointer: coarse)').matches
-  let running = false
+  let running = false, lost = false
+  let pixelRatio = 0
   let w = 0, h = 0, short = 0, frame = 0, previous = 0
   let time = 0, phase = 0, travel = 0
   let lastY = window.scrollY, distance = 0, speed = 0, wheel = 0
@@ -106,21 +107,21 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
   let reducedQuality = false, slowFrames = 0
 
   function resize() {
-    if (!ctx || !canvas) return
+    if (!ctx || !canvas || lost || !running) return
     const width = Math.max(1, document.documentElement.clientWidth)
     const height = Math.max(1, innerHeight)
-    if (w && Math.abs(w - width) < 1 && Math.abs(h - height) < 1) return
+    const ratio = Math.min(devicePixelRatio || 1, coarse ? 1.7 : 1.4, Math.sqrt(3_700_000 / (width * height)))
+    if (w === width && h === height && pixelRatio === ratio && pen) return
+    pixelRatio = ratio
     const scaleX = w ? width / w : 1
     const scaleY = h ? height / h : 1
     px *= scaleX; py *= scaleY
     targetX *= scaleX; targetY *= scaleY
     w = width; h = height; short = Math.min(w, h)
-    const ratio = Math.min(Math.max(1.12, devicePixelRatio || 1), coarse ? 1.85 : 1.6, Math.sqrt(4_500_000 / (w * h)))
-    canvas.width = Math.round(w * ratio)
-    canvas.height = Math.round(h * ratio)
+    const bw = Math.max(1, Math.round(w * ratio)), bh = Math.max(1, Math.round(h * ratio))
+    if (canvas.width !== bw) canvas.width = bw
+    if (canvas.height !== bh) canvas.height = bh
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
     pen = ctx.createLinearGradient(0, 0, w, 0)
     // Keep the margins bold and leave the centre light enough for text.
     for (const [stop, a] of [[0,1],[.12,.83],[.33,.42],[.54,.64],[.72,.45],[.91,.87],[1,1]]) {
@@ -133,14 +134,23 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
   }
 
   function schedule() {
-    if (running && ctx && !frame && !document.hidden) frame = requestAnimationFrame(draw)
+    if (running && ctx && !lost && !frame && !document.hidden) frame = requestAnimationFrame(draw)
+  }
+  // A context reset drops the transform without changing the CSS size.
+  // Always clear every physical pixel, even on the last frame before idle.
+  function erase() {
+    if (!ctx || !canvas || lost) return
+    ctx.resetTransform()
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
   }
   function clear() {
     cancelAnimationFrame(frame)
     frame = previous = energy = aim = pressure = input = speed = distance = wheel = 0
     lastPoint = 0
     pulses.length = 0
-    ctx?.clearRect(0, 0, w, h)
+    slowFrames = tilt = bend = 0
+    reducedQuality = false
+    erase()
   }
   function enabled(on: boolean) {
     running = on
@@ -150,7 +160,7 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
   }
 
   function point(x: number, y: number, touch: boolean) {
-    if (!running) return
+    if (!running || lost) return
     const now = performance.now()
     const elapsed = now - lastPoint
     const fresh = !lastPoint || elapsed > 270
@@ -167,15 +177,16 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
   }
   function leave() { lastPoint = 0; input *= .4 }
   function scroll(y: number) {
-    if (running) {
+    if (running && !lost) {
       distance += y - lastY
       if (distance) schedule()
     }
     lastY = y
   }
   function ripple(x: number, y: number, force: number) {
-    if (!running) return
+    if (!running || lost) return
     const now = performance.now()
+    if (now - lastPulse < 82) return
     const close = now - lastPulse < 235
     lastPulse = now
     phase += 2.399963
@@ -184,12 +195,13 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
       x, y, age: 0, phase, radius: 0, width: 38, power: 0,
       reach: reach * (.77 + .23 * force), force: close ? force * .72 : force,
     })
-    if (pulses.length > 3) pulses.shift()
+    // Keep just the two latest waves. A click storm must not build a queue.
+    if (pulses.length > 2) pulses.shift()
     aim = Math.max(aim, .85)
     schedule()
   }
   function arrive() {
-    if (!running || lastPoint) return
+    if (!running || lost || lastPoint) return
     px = targetX = w * .67
     py = targetY = h * .4
     aim = .64
@@ -289,13 +301,14 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
 
   function draw(now: number) {
     frame = 0
-    if (!ctx || !running || document.hidden) return
+    if (!canvas || !ctx || !running || lost || document.hidden) return
     const elapsed = previous ? (now - previous) / 1000 : .016
-    if (elapsed < .005) { schedule(); return }
+    if (elapsed < (reducedQuality ? .022 : .013)) { schedule(); return }
     // Keep strand positions stable, reducing path samples on slower frames.
     slowFrames = clamp(slowFrames + (elapsed > .028 ? 1 : -.33), 0, 8)
     if (slowFrames > 6) reducedQuality = true
-    const dt = Math.min(elapsed, .065)
+    if (elapsed > .45) { clear(); return }
+    const dt = Math.min(elapsed, .09)
     previous = now
     time += dt
     const yDelta = clamp(distance, -h * .35, h * .35)
@@ -314,26 +327,50 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
     const desired = Math.max(aim, flow, pressure)
     energy += (desired - energy) * follow(dt, desired > energy ? 18 : 4.8)
     aim *= Math.exp(-dt * 3.7)
-    ctx.clearRect(0, 0, w, h)
+    erase()
+    ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.globalAlpha = 1
     for (let i = pulses.length - 1; i >= 0; i--) {
-      advancePulse(pulses[i], dt)
+      advancePulse(pulses[i], elapsed)
       if (pulses[i].age >= 1.45) pulses.splice(i, 1)
     }
     if (energy > .008) ribbons(ctx)
     const size = clamp(short * .29, 105, 234)
-    for (const p of pulses) contact(ctx, p, size, coarse || reducedQuality)
+    for (const p of pulses) contact(ctx, p, size, coarse || reducedQuality || pulses.length > 1)
     if (energy > .008 || pressure > .008 || Math.abs(wheel) > .001 || pulses.length) {
       schedule()
     } else {
       clear()
-      reducedQuality = false
-      slowFrames = 0
     }
   }
 
+  canvas?.addEventListener('contextlost', () => {
+    // Allow the browser's default 2D restoration. Hide the old bitmap until
+    // the backing store, gradient and scale have all been rebuilt.
+    lost = true
+    canvas.hidden = true
+    pen = undefined
+    clear()
+  })
+  canvas?.addEventListener('contextrestored', () => {
+    lost = false
+    lastY = scrollY
+    resize()
+    clear()
+    canvas.hidden = false
+  })
+  function resume() {
+    lastY = scrollY
+    resize()
+    clear()
+  }
+  window.addEventListener('pagehide', clear)
+  window.addEventListener('pageshow', e => { if (e.persisted) resume() })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) clear()
-    else lastY = scrollY
+    else resume()
   })
   return { point, leave, scroll, ripple, resize, enabled, arrive }
 }

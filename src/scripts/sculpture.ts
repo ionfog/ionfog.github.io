@@ -124,63 +124,137 @@ const fragment = [
   '}',
 ].join('\n')
 
-function mountSculpture(stage: HTMLElement) {
-  const canvas = stage.querySelector<HTMLCanvasElement>('[data-sculpture]')
-  const wrap = stage.querySelector<HTMLElement>('.particle-canvas-wrap')
-  if (!canvas || !wrap) return
-  const mobile = matchMedia('(max-width: 720px)').matches
-  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: true, depth: false, powerPreference: 'low-power' })
-  if (!gl) {
-    stage.dataset.render = 'fallback'
-    return
-  }
+// WebGL objects become invalid after context loss. Rebuild only the GPU
+// resources on restoration, keeping the mesh, interaction state and listeners.
+function prepare(gl: WebGLRenderingContext, points: Float32Array) {
+  if (gl.isContextLost()) return
   const program = gl.createProgram()
   if (!program) return
   for (const [type, src] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(type)
-    if (!shader) return
+    if (!shader) { gl.deleteProgram(program); return }
     gl.shaderSource(shader, src)
     gl.compileShader(shader)
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.warn('Particle material unavailable', gl.getShaderInfoLog(shader))
-      stage.dataset.render = 'fallback'
+      gl.deleteShader(shader)
+      gl.deleteProgram(program)
       return
     }
     gl.attachShader(program, shader)
     gl.deleteShader(shader)
   }
   gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { stage.dataset.render = 'fallback'; return }
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { gl.deleteProgram(program); return }
   gl.useProgram(program)
   gl.enable(gl.BLEND)
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   gl.clearColor(0, 0, 0, 0)
-  const { points, count } = mobile ? makeSurface(380, 82) : makeSurface(590, 116)
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  const buffer = gl.createBuffer()
+  if (!buffer) { gl.deleteProgram(program); return }
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
   gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW)
   for (const [name, length, offset] of [['formA',3,0],['formB',3,3],['formC',3,6],['seed',4,9]] as const) {
     const index = gl.getAttribLocation(program, name)
     gl.enableVertexAttribArray(index)
     gl.vertexAttribPointer(index, length, gl.FLOAT, false, 13 * 4, offset * 4)
   }
-  const uniforms = Object.fromEntries(['weights','pointer','viewScale','clock','pitch','yaw','spin','pointScale','burst','hover','swap','impulse'].map(name => [name, gl.getUniformLocation(program, name)]))
+  return Object.fromEntries(['weights','pointer','viewScale','clock','pitch','yaw','spin','pointScale','burst','hover','swap','impulse'].map(name => [name, gl.getUniformLocation(program, name)]))
+}
+
+function mountSculpture(stage: HTMLElement) {
+  const canvas = stage.querySelector<HTMLCanvasElement>('[data-sculpture]')
+  const wrap = stage.querySelector<HTMLElement>('.particle-canvas-wrap')
+  if (!canvas || !wrap) return
+  const mobile = matchMedia('(max-width: 720px)').matches
+  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: true, depth: false, powerPreference: 'low-power' })
+  const { points, count } = mobile ? makeSurface(360, 80) : makeSurface(530, 108)
+  let uniforms = gl ? prepare(gl, points) : undefined
+  let losses = 0
   let frameId = 0, last = 0, clock = 0
   let yaw = -.16, pitch = .18, yawGoal = yaw, pitchGoal = pitch
   let velocity = 0, inertia = 0, lastScrollY = window.scrollY, impulse = 0
   let px = 0, py = 0, tx = 0, ty = 0, hover = 0, hoverGoal = 0
   let drag = false, travel = 0, lastX = 0, lastY = 0
   let visible = true, dirty = true, paused = document.documentElement.dataset.motion === 'off'
-  let requested = 0, burstTime = -10, transitionTime = -10
+  let requested = 0, burst = 0, burstVelocity = 0, transitionTime = -10
+  let lastBurst = -1000, swap = 0
   let weights = [1,0,0], previous = [...weights]
   let sx = 1, sy = 1, pointScale = 1
+  // Draw a subset of the same 3D points while WebGL is unavailable. The
+  // original canvas stays in place as the input surface, even during a drag.
+  let backup: HTMLCanvasElement | undefined
+  let ink: CanvasRenderingContext2D | null = null
+  let backupLost = false
+  function useBackup() {
+    if (!backup) {
+      backup = document.createElement('canvas')
+      backup.className = 'sculpture-backup'
+      backup.setAttribute('aria-hidden', 'true')
+      canvas!.after(backup)
+      ink = backup.getContext('2d', { willReadFrequently: true })
+      backup.addEventListener('contextlost', () => {
+        backupLost = true
+        if (!uniforms) showStatic()
+      })
+      backup.addEventListener('contextrestored', () => {
+        backupLost = false
+        if (!uniforms) resize()
+      })
+    }
+    if (!ink || backupLost) return false
+    if (backup.width !== canvas!.width) backup.width = canvas!.width
+    if (backup.height !== canvas!.height) backup.height = canvas!.height
+    return true
+  }
+  function showStatic() {
+    stage.dataset.render = 'fallback'
+    cancelAnimationFrame(frameId)
+    frameId = 0
+    stopDrag()
+  }
+  function drawBackup(spin: number, ax: number, ay: number, burst: number, swap: number) {
+    if (!backup || !ink) return
+    const w = backup.width, h = backup.height
+    ink.resetTransform()
+    ink.clearRect(0, 0, w, h)
+    ink.fillStyle = '#111'
+    const c = Math.cos(spin), s = Math.sin(spin)
+    const cx = Math.cos(ax), cy = Math.cos(ay), dx = Math.sin(ax), dy = Math.sin(ay)
+    const [a, b, d] = weights
+    const step = mobile ? 5 : 7
+    for (let i = 0; i < points.length; i += 13 * step) {
+      const x = a * points[i] + b * points[i + 3] + d * points[i + 6]
+      const y = a * points[i+1] + b * points[i+4] + d * points[i+7]
+      const z = a * points[i+2] + b * points[i+5] + d * points[i+8]
+      const u = c*x - s*y, v = s*x + c*y
+      const t = dx*v + cx*z
+      const depth = dy*u + cy*t
+      const k = 3.8 / (3.8 - depth)
+      let screenX = (cy*u - dy*t) * k, screenY = (cx*v - dx*z) * k
+      const size = points[i+11], seed = points[i+9]
+      const rx = screenX - px, ry = screenY - py
+      const pull = paused ? 0 : hover * Math.max(0, 1 - 4*(rx*rx + ry*ry))
+      const disperse = .52 * burst + .22 * swap
+      screenX += rx * pull * .72 + (seed - .5) * disperse + u * burst * size * .52
+      screenY += ry * pull * .72 + (size - .5) * disperse + v * burst * seed * .52
+      const edge = Math.max(Math.abs(screenX * sx), Math.abs(screenY * sy))
+      if (edge >= 1) continue
+      ink.globalAlpha = Math.max(.12, .59 + .4 * depth - points[i+12] * .38) * Math.min(1, (1 - edge) * 6)
+      const r = pointScale * (1.04 + .84 * size + .33 * depth)
+      ink.fillRect((1 + screenX*sx) * w/2 - r/2, (1 - screenY*sy) * h/2 - r/2, r, r)
+    }
+    ink.globalAlpha = 1
+  }
   function resize() {
-    if (!canvas || !gl) return
+    if (!canvas) return
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
-    const ratio = Math.min(devicePixelRatio || 1, mobile ? 2 : 1.65, 1280 / w)
-    canvas.width = Math.round(w * ratio)
-    canvas.height = Math.round(h * ratio)
-    gl.viewport(0,0,canvas.width,canvas.height)
+    const ratio = Math.min(devicePixelRatio || 1, uniforms ? (mobile ? 1.85 : 1.5) : 1.25, 1024 / w)
+    const bw = Math.round(w * ratio), bh = Math.round(h * ratio)
+    if (canvas.width !== bw) canvas.width = bw
+    if (canvas.height !== bh) canvas.height = bh
+    if (gl && uniforms) gl.viewport(0, 0, bw, bh)
+    else if (!useBackup()) { showStatic(); return }
     const scale = Math.min(w * 1.02, h * 1.07)
     sx = scale / w
     sy = scale / h
@@ -190,10 +264,10 @@ function mountSculpture(stage: HTMLElement) {
   }
   function draw(now: number) {
     frameId = 0
-    if (!gl || !visible || document.hidden) return
+    if (!visible || document.hidden || (uniforms && gl?.isContextLost())) return
     const dt = Math.min(.05, last ? (now - last) / 1000 : .016)
-    const animating = !paused || dirty
-    const interval = hover > .03 || drag || clock - burstTime < 1.6 || clock - transitionTime < 1.3 ? 16 : 32
+    const moving = hover > .03 || drag || burst > .001 || burstVelocity > .001 || clock - transitionTime < 1.3
+    const interval = uniforms ? (moving ? 16 : 32) : (moving ? 32 : 49)
     if (!dirty && now - last < interval) { if (!paused) request(); return }
     last = now
     if (!paused) clock += dt
@@ -210,35 +284,53 @@ function mountSculpture(stage: HTMLElement) {
     yaw += (yawGoal - yaw) * (drag ? .61 : ease)
     pitch += (pitchGoal - pitch) * (drag ? .61 : ease)
     impulse *= Math.exp(-dt * 5.8)
-    const age = clock - burstTime
-    const burst = paused || age > 1.65 ? 0 : Math.sin(Math.pow(Math.min(1, age/1.65), .59) * Math.PI) * Math.exp(-age * .32)
+    // A critically damped impulse is continuous through successive clicks.
+    // Restarting a time-based burst at zero caused a visible snap on a second tap.
+    const decay = Math.exp(-5.35 * dt)
+    const slope = burstVelocity + 5.35 * burst
+    burst = (burst + slope * dt) * decay
+    burstVelocity = (burstVelocity - 5.35 * slope * dt) * decay
     const t = paused ? 1 : Math.min(1, Math.max(0, (clock - transitionTime) / 1.2))
     const b = t * t * (3 - 2*t)
     weights = previous.map((x, i) => x + ((i === requested ? 1 : 0) - x) * b)
-    gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.uniform3f(uniforms.weights, weights[0], weights[1], weights[2])
-    gl.uniform2f(uniforms.viewScale, sx, sy)
-    gl.uniform2f(uniforms.pointer, px, py)
-    gl.uniform1f(uniforms.pointScale, pointScale)
-    gl.uniform1f(uniforms.clock, clock)
-    gl.uniform1f(uniforms.pitch, pitch + Math.sin(clock * .27) * .17)
-    gl.uniform1f(uniforms.yaw, yaw + Math.sin(clock * .22) * .36)
-    gl.uniform1f(uniforms.spin, -.30 + clock * .09 + Math.sin(clock * .46) * .035)
-    gl.uniform1f(uniforms.burst, burst)
-    gl.uniform1f(uniforms.hover, paused ? 0 : hover)
-    gl.uniform1f(uniforms.impulse, paused ? 0 : impulse)
-    gl.uniform1f(uniforms.swap, paused ? 0 : Math.sin(t * Math.PI))
-    gl.drawArrays(gl.POINTS, 0, count)
-    if (stage.dataset.render !== 'webgl') stage.dataset.render = 'webgl'
+    const spin = -.30 + clock * .09 + Math.sin(clock * .46) * .035
+    const ax = pitch + Math.sin(clock * .27) * .17
+    const ay = yaw + Math.sin(clock * .22) * .36
+    swap = paused ? 0 : swap + (Math.sin(t * Math.PI) - swap) * (1 - Math.exp(-dt * 19))
+    if (gl && uniforms) {
+      gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.uniform3f(uniforms.weights, weights[0], weights[1], weights[2])
+      gl.uniform2f(uniforms.viewScale, sx, sy)
+      gl.uniform2f(uniforms.pointer, px, py)
+      gl.uniform1f(uniforms.pointScale, pointScale)
+      gl.uniform1f(uniforms.clock, clock)
+      gl.uniform1f(uniforms.pitch, ax)
+      gl.uniform1f(uniforms.yaw, ay)
+      gl.uniform1f(uniforms.spin, spin)
+      gl.uniform1f(uniforms.burst, burst)
+      gl.uniform1f(uniforms.hover, paused ? 0 : hover)
+      gl.uniform1f(uniforms.impulse, paused ? 0 : impulse)
+      gl.uniform1f(uniforms.swap, swap)
+      gl.drawArrays(gl.POINTS, 0, count)
+      if (stage.dataset.render !== 'webgl') stage.dataset.render = 'webgl'
+    } else {
+      if (!ink || backupLost) { showStatic(); return }
+      drawBackup(spin, ax, ay, burst, swap)
+      if (stage.dataset.render !== 'canvas') stage.dataset.render = 'canvas'
+    }
     dirty = false
-    if (animating && !paused) request()
+    if (!paused) request()
   }
   function request() {
     if (!frameId && !document.hidden && visible) frameId = requestAnimationFrame(draw)
   }
   function scatter(origin?: PointerEvent) {
     if (paused) return
-    burstTime = clock
+    const now = performance.now()
+    if (now - lastBurst >= 115) {
+      burstVelocity = Math.max(burstVelocity, 11.8 * Math.max(0, 1 - burst * 1.17))
+      lastBurst = now
+    }
     const bounds = canvas!.getBoundingClientRect()
     document.dispatchEvent(new CustomEvent('ionfog:burst', { detail: {
       x: origin?.clientX ?? bounds.x + bounds.width / 2,
@@ -287,7 +379,7 @@ function mountSculpture(stage: HTMLElement) {
     }
   })
   canvas.addEventListener('pointerdown', (e) => {
-    if (paused || !e.isPrimary || e.button !== 0) return
+    if (paused || !e.isPrimary || e.button !== 0 || drag) return
     drag = true
     lastX = e.clientX
     lastY = e.clientY
@@ -297,11 +389,15 @@ function mountSculpture(stage: HTMLElement) {
     canvas.setPointerCapture(e.pointerId)
     canvas.classList.add('is-dragging')
   })
+  function stopDrag() {
+    drag = false
+    hoverGoal = 0
+    canvas!.classList.remove('is-dragging')
+  }
   function endDrag(e: PointerEvent) {
     if (!drag) return
-    drag = false
-    canvas!.classList.remove('is-dragging')
-    if (e.pointerType !== 'mouse') hoverGoal = 0
+    stopDrag()
+    if (e.pointerType === 'mouse') hoverGoal = 1
     if (e.type === 'pointerup' && travel < 7) scatter(e)
   }
   canvas.addEventListener('pointerup', endDrag)
@@ -311,7 +407,8 @@ function mountSculpture(stage: HTMLElement) {
   function motionChange() {
     paused = document.documentElement.dataset.motion === 'off'
     if (paused) {
-      burstTime = -10
+      stopDrag()
+      burst = burstVelocity = swap = 0
       transitionTime = -10
       velocity = inertia = impulse = hover = hoverGoal = 0
       yawGoal = yaw
@@ -326,9 +423,33 @@ function mountSculpture(stage: HTMLElement) {
     lastScrollY = scrollY
     if (visible && !paused) impulse = Math.max(-1.15, Math.min(1.15, impulse + distance * .0024))
   }, { passive: true })
-  document.addEventListener('visibilitychange', request)
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stage.dataset.render = 'fallback'; visible = false })
-  canvas.addEventListener('webglcontextrestored', () => { stage.dataset.render = 'fallback' })
+  function suspend() {
+    stopDrag()
+    cancelAnimationFrame(frameId)
+    last = frameId = velocity = inertia = impulse = 0
+    burst = burstVelocity = swap = 0
+  }
+  window.addEventListener('blur', stopDrag)
+  window.addEventListener('pagehide', suspend)
+  window.addEventListener('pageshow', e => { if (e.persisted) resize() })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) suspend()
+    else resize()
+  })
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault()
+    losses++
+    suspend()
+    uniforms = undefined
+    resize()
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    // Repeated GPU resets can produce a visible loop. Remain on the lighter
+    // renderer for this visit if the device has already failed twice.
+    if (!gl || losses > 1) return
+    uniforms = prepare(gl, points)
+    resize()
+  })
   new ResizeObserver(resize).observe(wrap)
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting

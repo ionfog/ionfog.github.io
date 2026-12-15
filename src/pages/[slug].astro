@@ -10,10 +10,10 @@ const { frontmatter: f, Content } = Astro.props.post
 <Layout title={f.title + ' · Ionfog'} description={f.title + '。剡尧的 IT 运维项目实践、交付成果与验证范围。'}>
   <main class="case-article container" id="main">
     <a class="back-link" href="/#notes" data-magnetic><Icon name="back" size={16}/><span>工作成果</span></a>
-    <div class="article-kicker" data-reveal><span>{Astro.params.slug === 'service' ? '01' : '02'}</span><time>{f.date.replaceAll('-', '.')}</time><span>{f.tag}</span></div>
+    <div class="article-kicker" data-reveal><span>{String(Object.keys(projects).indexOf(Astro.params.slug!) + 1).padStart(2, '0')}</span><time>{f.date.replaceAll('-', '.')}</time><span>{f.tag}</span></div>
     <h1 data-reveal data-kinetic>{f.title}</h1>
     <div class="article-intro-line" data-reveal><span>CASE STUDY</span><span>实践记录与验证范围</span></div>
     <article class="article-body" data-reveal><Content/></article>
-    <a class="article-resume-link invert-surface" data-invert href={'/resume/#project-' + Astro.params.slug}><div><span>EXPLORE THE RESUME</span><strong>返回个人简历</strong></div><Icon name="arrow" size={32}/></a>
+    <a class="article-resume-link invert-surface" data-invert data-slide="row-left" href={'/resume/#project-' + Astro.params.slug}><div><span>EXPLORE THE RESUME</span><strong>返回个人简历</strong></div><Icon name="arrow" size={32}/></a>
   </main>
 </Layout>

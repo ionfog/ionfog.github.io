@@ -20,17 +20,17 @@ const posts = Object.entries(projects)
     </section>
 
     <section class="section container home-work" id="notes" aria-labelledby="notes-heading">
-      <div class="section-title-row" data-reveal><div><p class="eyebrow"><span>01</span> / SELECTED WORK</p><h2 id="notes-heading" data-kinetic>工作成果<span class="title-dot">.</span></h2></div><p class="section-side-note">从问题、方法，<br/>到可复查的结果。</p></div>
+      <div class="section-title-row" data-reveal><div><p class="eyebrow"><span>01</span> / SELECTED WORK</p><h2 id="notes-heading" data-kinetic>工作成果<span class="title-dot">.</span></h2></div></div>
       <div class="case-list">
-        {posts.map(([slug, {frontmatter: f}], i) => <a class="case-row invert-surface" data-invert data-reveal href={'/' + slug + '/'}>
-          <span class="case-number">0{i + 1}</span>
-          <div class="case-preview" aria-hidden="true">{slug === 'service' ? <div class="server-preview"><span></span><span></span><span></span><i></i></div> : <svg viewBox="0 0 200 100" fill="none"><path d="M0 50H31l9-19 13 37 17-52 18 68 22-65 20 50 16-31 12 12H200" stroke="currentColor" stroke-width="1.5"/><circle cx="158" cy="50" r="4" fill="currentColor"/></svg>}</div>
-          <div class="case-summary"><div><time>{f.date.replaceAll('-', '.')}</time><span>{f.tag}</span></div><h3>{f.title}</h3><p>{slug === 'service' ? '现场分层排查 · 依赖中断演练 · 恢复验收' : '采样完整性 · 状态判断 · 边界条件测试'}</p></div>
+        {posts.map(([slug, {frontmatter: f}], i) => <a class="case-row invert-surface" data-invert data-slide={i % 2 === 0 ? 'row-left' : 'row-right'} href={'/' + slug + '/'}>
+          <span class="case-number">{String(i + 1).padStart(2, '0')}</span>
+          <div class="case-preview" aria-hidden="true">{slug === 'service' ? <div class="server-preview"><span></span><span></span><span></span><i></i></div> : slug === 'ups' ? <svg viewBox="0 0 200 100" fill="none"><path d="M0 50H31l9-19 13 37 17-52 18 68 22-65 20 50 16-31 12 12H200" stroke="currentColor" stroke-width="1.5"/><circle cx="158" cy="50" r="4" fill="currentColor"/></svg> : <Icon name="document" size={32}/>}</div>
+          <div class="case-summary"><div><time>{f.date.replaceAll('-', '.')}</time><span>{f.tag}</span></div><h3>{f.title}</h3><p>{slug === 'service' ? '现场分层排查 · 依赖中断演练 · 恢复验收' : slug === 'ups' ? '采样完整性 · 状态判断 · 边界条件测试' : f.summary}</p></div>
           <span class="case-arrow"><Icon name="arrow" size={28}/></span>
         </a>)}
       </div>
     </section>
 
-    <section class="home-resume-callout container" data-reveal><div><p class="eyebrow">ABOUT THE PERSON</p><h2>剡尧<span>/ yanyao</span></h2><p>从具体的运维实践，了解我的技术能力。</p></div><a class="button button-primary" href="/resume/" data-magnetic><span>阅读个人简历</span><Icon name="arrow" size={19}/></a></section>
+    <section class="home-resume-callout container" data-slide="right"><div><p class="eyebrow">ABOUT THE PERSON</p><h2>剡尧<span>/ yanyao</span></h2><p>从具体的运维实践，了解我的技术能力。</p></div><a class="button button-primary" href="/resume/" data-magnetic><span>阅读个人简历</span><Icon name="arrow" size={19}/></a></section>
   </main>
 </Layout>

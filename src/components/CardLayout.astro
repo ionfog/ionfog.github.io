@@ -1,0 +1,228 @@
+<style is:global>
+/* Resting cards stay in document flow. The Web Animations API adds only a
+   temporary entrance, so anchors, selection and printing remain stable. */
+.skill-card { min-height: 300px; padding-block: 35px 46px; }
+.skill-card > p { max-width: 15em; text-wrap: pretty; }
+.skills-grid { margin-top: 42px; }
+.section { padding-top: 116px; }
+.projects.section { padding-top: 132px; }
+.hero-summary { max-width: 430px; text-wrap: balance; }
+.project-list { gap: 104px; margin-top: 47px; }
+.project-details { display: flex; flex-direction: column; padding: 48px 42px 37px; }
+.project-details h3 { font-size: 30px; line-height: 1.65; }
+.project-summary { margin-top: 27px; max-width: 27em; text-wrap: balance; color: #555; font-size: 16px; line-height: 2.05; }
+.project-details .project-tools { margin-top: 33px; margin-bottom: 33px; gap: 8px; }
+.project-visual { padding: 43px 29px; }
+.project-record { margin-top: 10px; margin-bottom: 27px; border-block: 1px solid var(--line); }
+.project-record summary { min-height: 53px; display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: 12px; cursor: pointer; list-style: none; }
+.project-record summary::-webkit-details-marker { display: none; }
+.project-record summary > span { position: relative; width: 12px; height: 12px; flex-shrink: 0; }
+.project-record summary > span::before, .project-record summary > span::after { content: ''; position: absolute; background: var(--ink); top: 5px; left: 0; right: 0; height: 1px; }
+.project-record summary > span::after { transform: rotate(90deg); transition: transform .32s; }
+.project-record[open] summary > span::after { transform: none; }
+.project-record .project-observations { margin-block: 16px 28px; }
+.project-record .project-observations > div { grid-template-columns: 1fr; gap: 7px; }
+.project-details .case-link { margin-top: auto; }
+.project-record summary:focus-visible { outline-offset: 2px; }
+.project-record summary:hover > span { scale: 1.25; }
+.project-record summary > span { transition: scale .28s; }
+.screen-resume main { overflow-x: clip; }
+.project-card.mirrored { grid-template-columns: 1fr 1.13fr; }
+.project-card.mirrored .project-details { order: 2; }
+.project-card.mirrored .project-visual { order: 1; border-left: 0; border-right: 1px solid var(--line); }
+.project-card.project-text-only { grid-template-columns: 1fr; }
+.project-text-only .project-details { min-height: 330px; max-width: 820px; }
+.project-text-only .project-record { margin-top: 25px; }
+.project-text-only .project-boundary { margin-block: 24px; }
+.project-text-only .case-link { margin-top: 20px; }
+.project-index { line-height: 1.8; }
+.home-work .case-row { min-height: 216px; }
+.home-resume-callout { margin-top: 122px; }
+.closing { margin-top: 134px; }
+.print-summary { font-size: 9.3pt; line-height: 1.85; }
+@media (max-width: 1100px) {
+  .project-details { padding: 37px 31px 30px; }
+  .project-details h3 { font-size: 25px; }
+  .project-summary { font-size: 15px; }
+  .skill-card { min-height: 290px; }
+}
+@media (max-width: 860px) {
+  .section { padding-top: 91px; }
+  .projects.section { padding-top: 106px; }
+  .skill-card { min-height: 255px; }
+  .project-list { gap: 66px; margin-top: 37px; }
+  .project-details { padding: 41px 34px; }
+  .project-details h3 { font-size: 29px; max-width: 540px; }
+  .project-summary { max-width: 27em; font-size: 16px; }
+  .project-details .project-tools { margin-bottom: 31px; }
+  .project-details .project-record { margin-top: 8px; }
+  .project-card.mirrored { grid-template-columns: 1fr; }
+  .project-card.mirrored .project-details { order: 0; }
+  .project-card.mirrored .project-visual { order: 0; border-right: 0; }
+  .project-visual { padding: 31px 34px; }
+  .closing { margin-top: 106px; }
+}
+@media (max-width: 640px) {
+  .section { padding-top: 79px; }
+  .skills-grid { margin-top: 30px; }
+  .skill-card { min-height: 275px; padding-block: 29px 39px; }
+  .projects.section { padding-top: 92px; }
+  .project-list { margin-top: 32px; gap: 57px; }
+  .project-details { padding: 31px 24px 29px; }
+  .project-details h3 { font-size: 24px; }
+  .project-summary { font-size: 15px; margin-top: 23px; }
+  .project-details .project-tools { margin-top: 27px; margin-bottom: 25px; }
+  .project-record summary { font-size: 12px; }
+  .project-record .project-observations { margin-block: 12px 23px; }
+  .project-visual { padding: 21px 15px 25px; }
+  .project-details .project-record { margin-top: 5px; margin-bottom: 23px; }
+  .project-details .case-link { margin-top: 0; }
+  .home-work .case-row { min-height: 181px; }
+  .home-resume-callout { margin-top: 83px; }
+  .closing { margin-top: 85px; }
+}
+@media (max-width: 360px) {
+  .skill-card { min-height: 298px; }
+  .project-details { padding-inline: 20px; }
+  .project-details h3 { font-size: 23px; }
+}
+@media print {
+  .section, .projects.section { padding-top: 6mm; }
+  .skills-grid, .project-list { margin-top: 4mm; }
+  .project-list { gap: 8mm; }
+  .home-work .case-row { min-height: 35mm; }
+  .home-resume-callout { margin-top: 6mm; }
+  [data-slide] { opacity: 1 !important; transform: none !important; }
+}
+
+</style>
+<script>
+// Measure layout boxes before paint. Only the temporary transforms move,
+// so an entrance cannot change its own trigger or the target of an anchor.
+const media = matchMedia('(prefers-reduced-motion: reduce)')
+const narrow = matchMedia('(max-width: 860px)')
+const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-slide]'))
+const playing = new Map<HTMLElement, Animation>()
+const entered = new Set<HTMLElement>()
+let frame = 0
+let previous = scrollY
+let printing = false
+let held: Animation | undefined
+
+function stop(card: HTMLElement) {
+  playing.get(card)?.cancel()
+  playing.delete(card)
+}
+
+function entrance(card: HTMLElement, direction: number) {
+  if (card.contains(document.activeElement)) return
+  const mode = card.dataset.slide!
+  const compact = narrow.matches
+  const isSkill = mode === 'skill'
+  const isRow = mode.startsWith('row')
+  const isPanel = mode.startsWith('panel')
+  const i = isSkill ? Array.prototype.indexOf.call(card.parentElement!.children, card) : 0
+  const column = i % 4
+  const side = isSkill ? (i % (compact ? 2 : 4) < (compact ? 1 : 2) ? -1 : 1)
+    : mode.endsWith('left') ? -1 : 1
+  const outer = column === 0 || column === 3
+  const distance = Math.min(innerWidth * (compact ? .19 : .21), compact ? 118 : 260)
+  const dx = side * distance * (isSkill ? (outer ? .95 : .62) : isRow ? 1 : isPanel ? .82 : .68)
+  const dy = direction * (isSkill ? (outer ? 22 : 42) : isPanel ? 22 : 9) * (compact ? .5 : 1)
+  const rotate = side * direction * (isSkill ? (outer ? 3.4 : -2.5) : isPanel ? 1.2 : 0)
+  const transform = (x: number, y: number, r: number, s: number) =>
+    'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + r + 'deg) scale(' + s + ')'
+  const delay = isSkill ? (compact ? i % 2 * 62 : [0, 96, 146, 50][column]) : isPanel ? 72 : 0
+  const duration = (isSkill ? 810 : isPanel ? 915 : 835) * (compact ? .86 : 1)
+  const animation = card.animate([
+    { opacity: 0, transform: transform(dx, dy, rotate, isPanel ? .95 : isSkill ? .966 : 1), easing: 'cubic-bezier(.28,.46,.35,.99)' },
+    { opacity: 1, transform: transform(dx*.102, dy*.12, rotate*-.08, .997), offset: .52, easing: 'cubic-bezier(.15,.62,.27,1)' },
+    { opacity: 1, transform: 'none' },
+  ], { duration, delay, fill: 'backwards' })
+  playing.set(card, animation)
+  const remove = () => { if (playing.get(card) === animation) playing.delete(card) }
+  animation.onfinish = remove
+  animation.oncancel = remove
+}
+
+function update(animate: boolean) {
+  const y = scrollY
+  const direction = y >= previous ? 1 : -1
+  const height = innerHeight
+  const header = document.querySelector('.site-header')?.clientHeight ?? 0
+  const start: HTMLElement[] = []
+  const end: HTMLElement[] = []
+  for (const card of cards) {
+    let top = -y
+    for (let box: HTMLElement | null = card; box; box = box.offsetParent as HTMLElement | null) {
+      top += box.offsetTop + (box.offsetParent?.clientTop || 0)
+    }
+    const bottom = top + card.offsetHeight
+    if (top > height + 40 || bottom < -40) {
+      entered.delete(card)
+      if (playing.has(card)) end.push(card)
+    } else if (top < height && bottom > header && !entered.has(card)) {
+      entered.add(card)
+      // A jump directly to a control should keep its hit area stationary.
+      if (animate && Math.abs(y - previous) < height * .55 && y !== previous) start.push(card)
+    }
+  }
+  previous = y
+  for (const card of end) stop(card)
+  for (const card of start) entrance(card, direction)
+}
+
+function reset() {
+  cancelAnimationFrame(frame)
+  frame = 0
+  held = undefined
+  for (const card of cards) stop(card)
+  entered.clear()
+  update(false)
+}
+
+if (cards.length && typeof Element.prototype.animate === 'function') {
+  reset()
+  window.addEventListener('scroll', () => {
+    if (!frame && !printing && !media.matches && !document.hidden) {
+      frame = requestAnimationFrame(() => { frame = 0; update(true) })
+    }
+  }, { passive: true })
+  // Freeze a moving target for the entire press. Snapping it to the end
+  // on pointer focus would move it out from under the user's finger.
+  function release() {
+    if (held?.playState === 'paused') held.play()
+    held = undefined
+  }
+  document.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) return
+    release()
+    const card = (event.target as Element).closest<HTMLElement>('[data-slide]')
+    if (!card) return
+    entered.add(card)
+    held = playing.get(card)
+    held?.pause()
+  }, { passive: true, capture: true })
+  window.addEventListener('pointerup', release, true)
+  window.addEventListener('pointercancel', release, true)
+  window.addEventListener('blur', release)
+  document.addEventListener('focusin', event => {
+    const target = event.target as Element
+    if (!target.matches(':focus-visible')) return
+    const card = target.closest<HTMLElement>('[data-slide]')
+    if (card) { entered.add(card); stop(card) }
+  })
+  // A disclosure or a breakpoint change can move cards without scrolling.
+  document.addEventListener('toggle', () => update(false), true)
+  let width = innerWidth
+  window.addEventListener('resize', () => {
+    if (width !== innerWidth) { width = innerWidth; reset() }
+  })
+  window.addEventListener('beforeprint', () => { printing = true; reset() })
+  window.addEventListener('afterprint', () => { printing = false; reset() })
+  media.addEventListener('change', reset)
+  document.addEventListener('visibilitychange', reset)
+  window.addEventListener('pagehide', reset)
+  window.addEventListener('pageshow', reset)
+}
+</script>

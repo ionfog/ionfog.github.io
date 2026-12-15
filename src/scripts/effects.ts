@@ -7,7 +7,6 @@ const finePointer = matchMedia('(hover: hover) and (pointer: fine)')
 const lens = document.querySelector<HTMLElement>('.pointer-lens')
 const field = document.querySelector<HTMLCanvasElement>('#global-field')
 const progress = document.querySelector<HTMLElement>('.scroll-progress')
-const curtain = document.querySelector<HTMLElement>('.page-curtain')
 let enabled = false
 let lensTimer = 0
 let hovered: HTMLElement | null = null
@@ -30,7 +29,6 @@ function setMotion(on: boolean) {
     hidePointer()
     document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach(el => el.style.removeProperty('translate'))
     document.querySelectorAll<HTMLElement>('[data-reveal]').forEach(el => el.classList.add('is-visible'))
-    curtain?.classList.remove('is-covering', 'is-leaving')
   }
   document.dispatchEvent(new Event('ionfog:motion'))
 }
@@ -52,7 +50,7 @@ document.addEventListener('pointermove', event => {
   lens.classList.add('is-visible')
   clearTimeout(lensTimer)
   lensTimer = window.setTimeout(() => lens.classList.remove('is-visible'), 1150)
-  lens.classList.toggle('is-action', !!target.closest('a,button,[data-invert],[data-kinetic],[data-sculpture]'))
+  lens.classList.toggle('is-action', !!target.closest('a,button,summary,[data-invert],[data-kinetic],[data-sculpture]'))
   lens.classList.toggle('is-type', !!target.closest('[data-kinetic]'))
   lens.classList.toggle('is-drawing', !!target.closest('[data-sculpture]'))
 }, { passive: true })
@@ -64,7 +62,7 @@ document.addEventListener('click', event => {
   if (!enabled || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
   const target = event.target as Element
   if (target.closest('[data-sculpture],[data-scatter],[data-print]')) return
-  const action = target.closest('button,a')
+  const action = target.closest('button,a,summary')
   if (!action && !window.getSelection()?.isCollapsed) return
   if (target.closest('[data-shape][aria-pressed="true"]')) return
   let x = event.clientX, y = event.clientY
@@ -133,45 +131,22 @@ function onScroll() {
   setHovered(null)
   lens?.classList.remove('is-visible')
   flow.scroll(window.scrollY)
+  updateProgress()
+}
+function updateProgress() {
   const max = document.documentElement.scrollHeight - innerHeight
   if (progress) progress.style.transform = 'scaleX(' + Math.min(1, Math.max(0, scrollY / (max || 1))) + ')'
 }
+document.addEventListener('toggle', updateProgress, true)
 window.addEventListener('scroll', onScroll, { passive: true })
 window.addEventListener('resize', () => { flow.resize(); onScroll() })
 onScroll()
 if (enabled) requestAnimationFrame(() => flow.arrive())
 
-// Native navigation remains available when effects are off, a new tab is
-// requested, or the document is opened as a standalone local file.
-let navigating = false
-document.addEventListener('click', e => {
-  if (!enabled || !curtain || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-  const link = (e.target as Element).closest<HTMLAnchorElement>('a[href]')
-  if (!link || link.hasAttribute('download') || link.target === '_blank' || location.protocol === 'file:') return
-  const url = new URL(link.href, location.href)
-  if (url.origin !== location.origin || url.pathname === location.pathname) return
-  e.preventDefault()
-  if (navigating) return
-  navigating = true
-  hidePointer()
-  curtain.classList.add('is-covering')
-  setTimeout(() => { navigating = false; curtain.classList.remove('is-covering') }, 1800)
-  try { sessionStorage.setItem('ionfog-arriving', String(Date.now())) } catch {}
-  setTimeout(() => { location.assign(url.href) }, 345)
-})
-try {
-  const arrival = Number(sessionStorage.getItem('ionfog-arriving'))
-  sessionStorage.removeItem('ionfog-arriving')
-  if (enabled && arrival && Date.now() - arrival < 4500) {
-    curtain?.classList.add('is-leaving')
-    setTimeout(() => curtain?.classList.remove('is-leaving'), 680)
-  }
-} catch {}
+// Keep link activation native. No delayed navigation or opaque cover can
+// outlive a canceled navigation or a history restoration.
+window.addEventListener('pagehide', hidePointer)
 window.addEventListener('pageshow', e => {
-  navigating = false
-  if (e.persisted) {
-    curtain?.classList.remove('is-covering', 'is-leaving')
-    setMotion(!reduced.matches)
-  }
+  if (e.persisted) setMotion(!reduced.matches)
   onScroll()
 })

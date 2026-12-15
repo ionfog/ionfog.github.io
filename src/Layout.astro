@@ -2,6 +2,7 @@
 import './styles/site.css'
 import SiteHeader from './components/SiteHeader.astro'
 import SiteFooter from './components/SiteFooter.astro'
+import CardLayout from './components/CardLayout.astro'
 import SiteEffects from './components/SiteEffects.astro'
 const { title = 'Ionfog · 剡尧 — IT 运维作品站', description = '剡尧（yanyao / Ionfog）的 IT 运维实践与个人作品。容器服务排障、故障演练与 UPS 遥测离线回放。', isResume = false } = Astro.props
 ---
@@ -26,6 +27,7 @@ const { title = 'Ionfog · 剡尧 — IT 运维作品站', description = '剡尧
   <body id="top" class:list={{ 'resume-page': isResume }}>
     <a class="skip-link" href="#main">跳转到正文</a>
     <SiteEffects/>
+    <CardLayout/>
     <div class="screen-resume">
       <SiteHeader isResume={isResume}/>
       <slot/>

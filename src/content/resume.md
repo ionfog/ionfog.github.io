@@ -33,7 +33,9 @@ skills:
     description: 整理分层检查清单、故障场景和验收预期，分别记录现场证据与实验结果。
 projects:
   - id: service
-    number: '01'
+    label: SERVICE RECOVERY
+    summary: 演练中断开依赖，预期存活检查返回 HTTP 200，就绪检查和业务请求返回 HTTP 503。
+    detailLabel: 排查与验收记录
     title: 远程服务恢复与容器依赖故障演练
     observations:
       - label: 现场观察
@@ -46,7 +48,9 @@ projects:
     scope: 状态码为演练预期，现场记录未提供对应实测值。
     href: /service/
   - id: ups
-    number: '02'
+    label: TELEMETRY REPLAY
+    summary: 第 60 秒，样本完整时进入人工复核。缺少第 30 秒的样本时，程序继续观察。
+    detailLabel: 回放与测试记录
     title: UPS 遥测中断与供电状态离线回放
     observations:
       - label: 实现方式

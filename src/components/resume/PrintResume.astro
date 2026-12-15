@@ -9,12 +9,12 @@ import { frontmatter as resume, Content } from '../../content/resume.md'
   <section class="print-section"><h2>个人简介</h2><Content/></section>
   <section class="print-section"><h2>技术能力</h2><dl class="print-skills">{resume.skills.map((skill: {title: string; description: string}) => <div><dt>{skill.title}</dt><dd>{skill.description}</dd></div>)}</dl></section>
   <section class="print-section"><h2>代表项目</h2>
-    {resume.projects.map((project: {title: string; observations: {label: string; text: string}[]; tools: string[]; scope: string; href: string}) => <section class="print-project">
+    {resume.projects.filter((p: {title?: string}) => p.title?.trim()).map((project: {title: string; summary?: string; observations?: {label: string; text: string}[]; tools?: string[]; scope?: string; href?: string}) => <section class="print-project">
       <h3>{project.title}</h3>
-      <ul>{project.observations.map((observation) => <li>{observation.text}</li>)}</ul>
-      <p class="print-tools"><strong>技术与交付</strong>　{project.tools.join('、')}。</p>
-      <p class="print-scope">{project.scope}</p>
-      <a class="print-case-link" href={new URL(project.href, resume.website).href}>公开案例　{new URL(project.href, resume.website).href}</a>
+      {project.observations?.length ? <ul>{project.observations.map((observation) => <li>{observation.text}</li>)}</ul> : project.summary && <p class="print-summary">{project.summary}</p>}
+      {!!project.tools?.length && <p class="print-tools"><strong>技术与交付</strong>　{project.tools.join('、')}。</p>}
+      {project.scope && <p class="print-scope">{project.scope}</p>}
+      {project.href && <a class="print-case-link" href={new URL(project.href, resume.website).href}>公开案例　{new URL(project.href, resume.website).href}</a>}
     </section>)}
   </section>
   <footer class="print-footer"><span>{resume.name} · {resume.alias}</span><span>IT 运维 / 项目实践简历</span></footer>

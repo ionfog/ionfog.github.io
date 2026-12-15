@@ -225,7 +225,6 @@
   .article-resume-link { padding: 23px 15px; margin-top: 35px; }
   .article-resume-link strong { font-size: 21px; }
   .article-resume-link > svg { width: 26px; height: 26px; }
-  .page-curtain > span { font-size: 67px; }
   .pointer-lens { display: none; }
 }
 @media (max-width:360px) {

@@ -12,17 +12,17 @@
 .pointer-lens.is-type::after { width: 107px; height: 107px; opacity: .42; }
 .pointer-lens.is-drawing::before { width: 44px; height: 44px; background: transparent; }
 .pointer-lens.is-drawing::after { width: 63px; height: 63px; opacity: 1; }
-.page-curtain { position: fixed; inset: 0; display: grid; place-items: center; background: #111; color: white; z-index: 1000; pointer-events: none; transform: translateY(103%); visibility: hidden; overflow: hidden; }
-.page-curtain > span { font-size: 94px; font-weight: 600; }
-.curtain-dot { color: #aaa; }
-.page-curtain > i { position: absolute; width: 100%; height: 10px; background: var(--accent); bottom: 0; }
-.page-curtain.is-covering { visibility: visible; animation: curtain-enter .35s cubic-bezier(.7,0,.3,1) both; }
-@keyframes curtain-enter { from { transform: translateY(103%); } to { transform: none; } }
-.page-curtain.is-leaving { visibility: visible; animation: curtain-exit .62s cubic-bezier(.7,0,.2,1) both; }
-@keyframes curtain-exit { from { transform: translateY(0); } to { transform: translateY(-103%); } }
-[data-motion='off'] .page-curtain { display: none; }
+/* A small arrival on the new page never blocks the current one. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-content, .case-article > h1 { animation: settle .42s cubic-bezier(.2,.68,.25,1); }
+}
+@keyframes settle { from { transform: translateY(7px); opacity: .78; } to { transform: none; opacity: 1; } }
 [data-motion='off'] .sculpture-canvas { cursor: default; }
 [data-motion='off'] .scatter-button, [data-motion='off'] .particle-help { visibility: hidden; }
+.sculpture-backup { display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+[data-render='canvas'] .sculpture-backup { display: block; }
+[data-render='canvas'] .sculpture-canvas { opacity: 0; }
+[data-render='canvas'] .sculpture-fallback { visibility: hidden; }
 [data-render='fallback'] :is(.shape-switcher,.scatter-button,.particle-help) { visibility: hidden; }
 html:not(.js) :is(.scatter-button,.shape-switcher,.particle-help,[data-print],.segmented) { display: none; }
 .js[data-motion='on'] .will-reveal { opacity: 0; transform: translateY(19px); clip-path: inset(0 0 12% 0); }
