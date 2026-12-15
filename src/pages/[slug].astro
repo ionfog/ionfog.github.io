@@ -1,0 +1,11 @@
+---
+import Layout from '../Layout.astro'
+export function getStaticPaths(){
+return Object.entries(import.meta.glob('../posts/*.md',{eager:true})).map(([file,post])=>({params:{slug:file.split('/').pop().replace('.md','')},props:{post}}))
+}
+const {frontmatter:f,Content}=Astro.props.post
+---
+<Layout title={f.title+' · Ionfog'}><main class="wrap"><a href="/#notes">← 工作成果</a>
+<div><time>{f.date}</time>　<em>{f.tag}</em></div><h1>{f.title}</h1>
+<article><Content/></article></main></Layout>
+<style>main{padding:145px 0 80px;max-width:720px}div{margin:48px 0 14px}h1{font-size:clamp(30px,4vw,46px);border-bottom:var(--border);padding-bottom:30px}article{line-height:2;color:#d2d4d6;font-size:17px}article :global(p){margin:25px 0;color:inherit}article :global(h3){margin-top:40px;color:white}</style>

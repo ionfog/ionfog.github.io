@@ -1,0 +1,20 @@
+---
+const {title='Ionfog — IT 运维项目'}=Astro.props
+---
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>{title}</title></head>
+<body>
+<header><div class="wrap bar">
+<a class="logo" href="/"><svg width="38" height="30" viewBox="0 0 38 30"><path fill="#ff562c" d="M0 26 14 3h7L7 26zm11 0L25 3l13 23H11zm11-6h6l-3-5z" fill-rule="evenodd"/></svg>Ionfog</a>
+<nav><a href="/#notes">成果</a><a href="/#projects">项目</a></nav>
+<a class="github" href="https://github.com/ionfog/ops-incident-lab">GitHub ↗</a>
+</div></header>
+<slot/>
+<footer class="wrap">© 2026 Ionfog <a href="#">返回顶部 ↑</a></footer>
+</body></html>
+<style is:global>
+*{box-sizing:border-box}html{background:#0e0f11;color:#f6f6f5;font:16px Arial,"Noto Sans CJK SC",sans-serif;scroll-behavior:smooth;--hot:#ff562c;--border:1px solid #ffffff20}
+body,h1,h2,p{margin:0}a{text-decoration:none;color:inherit}a:hover,em{color:var(--hot);font-style:normal}
+.wrap{width:min(84%,1120px);margin:auto}header{position:absolute;top:0;width:100%;z-index:2}.bar,nav,.logo,footer{display:flex;align-items:center}.bar,footer{justify-content:space-between;height:82px;border-bottom:var(--border)}.logo{font-size:23px;font-weight:700;letter-spacing:-1px;gap:9px}nav{gap:42px;position:absolute;left:50%;transform:translateX(-50%)}nav,.github{font-size:14px}.github{border:1px solid #ffffff50;padding:9px 17px;border-radius:30px}
+footer{border-top:var(--border);border-bottom:none;color:#a0a2a6;font-size:13px}p{color:#babcc0;line-height:1.9}small,time{font:12px monospace;color:#aaaeb4;letter-spacing:.07em}
+@media(max-width:720px){.wrap{width:89%}.bar{height:66px}.logo{font-size:19px;gap:5px}.logo svg{width:27px}nav{position:static;transform:none;gap:16px}nav,.github{font-size:13px}.github{padding:0;border:0}}
+</style>
