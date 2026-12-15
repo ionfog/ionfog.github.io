@@ -209,7 +209,7 @@ function mountSculpture(stage: HTMLElement) {
     }
     yaw += (yawGoal - yaw) * (drag ? .61 : ease)
     pitch += (pitchGoal - pitch) * (drag ? .61 : ease)
-    impulse *= Math.exp(-dt * 4)
+    impulse *= Math.exp(-dt * 5.8)
     const age = clock - burstTime
     const burst = paused || age > 1.65 ? 0 : Math.sin(Math.pow(Math.min(1, age/1.65), .59) * Math.PI) * Math.exp(-age * .32)
     const t = paused ? 1 : Math.min(1, Math.max(0, (clock - transitionTime) / 1.2))
@@ -236,12 +236,13 @@ function mountSculpture(stage: HTMLElement) {
   function request() {
     if (!frameId && !document.hidden && visible) frameId = requestAnimationFrame(draw)
   }
-  function scatter() {
+  function scatter(origin?: PointerEvent) {
     if (paused) return
     burstTime = clock
     const bounds = canvas!.getBoundingClientRect()
     document.dispatchEvent(new CustomEvent('ionfog:burst', { detail: {
-      x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2,
+      x: origin?.clientX ?? bounds.x + bounds.width / 2,
+      y: origin?.clientY ?? bounds.y + bounds.height / 2,
     }}))
     dirty = true
     request()
@@ -301,7 +302,7 @@ function mountSculpture(stage: HTMLElement) {
     drag = false
     canvas!.classList.remove('is-dragging')
     if (e.pointerType !== 'mouse') hoverGoal = 0
-    if (e.type === 'pointerup' && travel < 7) scatter()
+    if (e.type === 'pointerup' && travel < 7) scatter(e)
   }
   canvas.addEventListener('pointerup', endDrag)
   canvas.addEventListener('pointercancel', endDrag)
@@ -323,7 +324,7 @@ function mountSculpture(stage: HTMLElement) {
   addEventListener('scroll', () => {
     const distance = scrollY - lastScrollY
     lastScrollY = scrollY
-    if (visible && !paused) impulse = Math.max(-1.4, Math.min(1.4, impulse + distance * .003))
+    if (visible && !paused) impulse = Math.max(-1.15, Math.min(1.15, impulse + distance * .0024))
   }, { passive: true })
   document.addEventListener('visibilitychange', request)
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stage.dataset.render = 'fallback'; visible = false })

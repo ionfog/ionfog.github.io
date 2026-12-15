@@ -1,220 +1,339 @@
-// A monochrome vector field spans the viewport. Input supplies energy to the
-// field, so it settles to a clean page when the reader stops moving.
-type Ripple = { x: number; y: number; age: number; force: number }
-type Body = { x: number; y: number; vx: number; vy: number; mass: number; phase: number }
-export function mountFlow(canvasElement: HTMLCanvasElement | null) {
-  const ctx = canvasElement?.getContext('2d')
-  const coarse = matchMedia('(pointer:coarse)').matches
-  let running = true, w = 0, h = 0, frameId = 0, last = 0, clock = 0
-  let px = -100, py = -100, targetX = -100, targetY = -100
-  let energy = 0, input = 0, speedX = 0, speedY = 0, scrollV = 0, scrollGoal = 0
-  let lastY = scrollY, touch = false, hasPointer = false
-  let ripples: Ripple[] = []
-  let bodies: Body[] = []
-  let sampledAt = 0, oldX = 0, oldY = 0
+// The advancing front displaces the same paths that follow the pointer and
+// the wheel. Shorter, finer caustics form near the point of contact.
+const TAU = Math.PI * 2
+const clamp = (n: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n))
+const follow = (dt: number, rate: number) => 1 - Math.exp(-dt * rate)
+const fract = (n: number) => n - Math.floor(n)
+type Pulse = {
+  x: number; y: number; age: number; force: number; phase: number
+  radius: number; width: number; power: number; reach: number
+}
 
-  function resetBody(body: Body) {
-    body.x = Math.random() * w
-    body.y = Math.random() * h
-    body.vx = body.vy = 0
+function advancePulse(p: Pulse, dt: number) {
+  p.age += dt
+  const t = clamp(p.age / 1.45)
+  p.radius = p.reach * (1 - (1 - t) ** 2.15)
+  p.width = 40 + 72 * t
+  p.power = p.force * Math.min(1, t * 16) * (1 - t) ** 1.65
+}
+
+function contact(ctx: CanvasRenderingContext2D, p: Pulse, size: number, compact: boolean) {
+  const t = clamp(p.age / 1.17)
+  if (t >= 1) return
+  const rise = Math.min(1, t * 22)
+  const strength = Math.min(1, p.force)
+  const scale = size * (.72 + .28 * p.force)
+  const radius = 7 + scale * (1 - (1 - t) ** 2.6)
+  const fade = (1 - t) ** 1.56 * rise * (.4 + .6 * strength)
+  const twist = p.phase + .26 * Math.sin(t * 3.2)
+  const points = compact ? 104 : 156
+  const layers = compact ? 17 : 25
+  ctx.save()
+  ctx.translate(p.x, p.y)
+  ctx.rotate(twist)
+  const gradient = ctx.createLinearGradient(-radius, 0, radius, 0)
+  gradient.addColorStop(0, 'rgba(255,255,255,.94)')
+  gradient.addColorStop(.31, 'rgba(255,255,255,.19)')
+  gradient.addColorStop(.62, 'rgba(255,255,255,.63)')
+  gradient.addColorStop(.86, 'rgba(255,255,255,.25)')
+  gradient.addColorStop(1, 'white')
+  ctx.strokeStyle = gradient
+  for (let i = 0; i < layers; i++) {
+    const u = i / (layers - 1)
+    const delay = u * .078
+    const f = clamp((t - delay) / (1 - delay))
+    if (!f) continue
+    const r = 7 + scale * (1 - (1 - f) ** 2.6) * (1 - .37 * u)
+    const fold = Math.sin(u * Math.PI)
+    const amplitude = (.084 + .12 * fold) * Math.min(1, f * 9)
+    const phase = 5.2 * u + f * 4.1
+    ctx.beginPath()
+    for (let j = 0; j <= points; j++) {
+      const a = TAU * j / points
+      const ripple = .78 * Math.sin(a * 3 + phase) + .31 * Math.sin(a * 5 - phase * .77)
+        + .15 * Math.cos(8 * a + 5 * u + t * 3.5)
+      const d = r * (1 + amplitude * ripple)
+      const x = d * Math.cos(a)
+      const y = d * Math.sin(a) * (1 - .082 * fold)
+      if (j === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.closePath()
+    ctx.globalAlpha = clamp(fade * (.38 + .53 * fold + .21 * Math.cos(u * TAU * 2)) * Math.min(f * 27, 1))
+    ctx.lineWidth = .67 + .29 * fold
+    ctx.stroke()
   }
+  ctx.fillStyle = 'white'
+  // Small bright and dark grains separate from the rim at different speeds.
+  const motes = compact ? 96 : 180
+  for (let j = 0; j < motes; j++) {
+    const seed = fract(j * .754877666 + .81)
+    const drift = fract(j * .56984029)
+    const f = clamp((t - drift * .085) / (.51 + seed * .44))
+    if (f === 0 || f === 1) continue
+    const a = j * 2.399963 + .84 * f + .21 * Math.sin(j * 7.2)
+    const d = scale * (.34 + 1.19 * seed) * (1 - (1 - f) ** 2.65)
+    const len = (.49 + drift * .77 + (1 - f) ** 3 * 1.22) * (.5 + strength * .5)
+    ctx.globalAlpha = clamp(.96 * Math.sin(Math.PI * Math.sqrt(f)) * (.26 + .74 * seed) * strength)
+    ctx.beginPath()
+    ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d, len, .34 + seed * .36, a + 1.12 + drift * .48, 0, TAU)
+    ctx.fill()
+  }
+  if (t < .28) {
+    ctx.globalAlpha = .87 * strength * (1 - t / .28) ** 2
+    ctx.beginPath()
+    ctx.arc(0, 0, 3 + 15 * (1 - (1 - t / .28) ** 3), 0, TAU)
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
+export function mountFlow(canvas: HTMLCanvasElement | null) {
+  const ctx = canvas?.getContext('2d')
+  const coarse = matchMedia('(pointer: coarse)').matches
+  let running = false
+  let w = 0, h = 0, short = 0, frame = 0, previous = 0
+  let time = 0, phase = 0, travel = 0
+  let lastY = window.scrollY, distance = 0, speed = 0, wheel = 0
+  let px = 0, py = 0, targetX = 0, targetY = 0
+  let input = 0, pressure = 0, energy = 0, aim = 0, lastPoint = 0
+  let priorX = 0, priorY = 0, tilt = 0, bend = 0
+  let lastPulse = -1000
+  const pulses: Pulse[] = []
+  let columns = 0, rows = 0
+  let xs = new Float32Array(0), ys = new Float32Array(0)
+  let pen: CanvasGradient | undefined
+  let reducedQuality = false, slowFrames = 0
+
   function resize() {
-    if (!canvasElement || !ctx) return
-    w = innerWidth
-    h = innerHeight
-    const ratio = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 1.3, Math.sqrt(5_000_000/(w*h)))
-    canvasElement.width = Math.round(w * ratio)
-    canvasElement.height = Math.round(h * ratio)
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    bodies = Array.from({length: coarse ? 185 : 390}, () => {
-      const body = {x:0,y:0,vx:0,vy:0,mass:.5+Math.random(),phase:Math.random()*20}
-      resetBody(body)
-      return body
-    })
+    if (!ctx || !canvas) return
+    const width = Math.max(1, document.documentElement.clientWidth)
+    const height = Math.max(1, innerHeight)
+    if (w && Math.abs(w - width) < 1 && Math.abs(h - height) < 1) return
+    const scaleX = w ? width / w : 1
+    const scaleY = h ? height / h : 1
+    px *= scaleX; py *= scaleY
+    targetX *= scaleX; targetY *= scaleY
+    w = width; h = height; short = Math.min(w, h)
+    const ratio = Math.min(Math.max(1.12, devicePixelRatio || 1), coarse ? 1.85 : 1.6, Math.sqrt(4_500_000 / (w * h)))
+    canvas.width = Math.round(w * ratio)
+    canvas.height = Math.round(h * ratio)
+    ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    pen = ctx.createLinearGradient(0, 0, w, 0)
+    // Keep the margins bold and leave the centre light enough for text.
+    for (const [stop, a] of [[0,1],[.12,.83],[.33,.42],[.54,.64],[.72,.45],[.91,.87],[1,1]]) {
+      pen.addColorStop(stop, 'rgba(255,255,255,' + a + ')')
+    }
+    columns = Math.ceil(clamp(w / 13, 50, 156))
+    rows = Math.ceil(clamp(h / (coarse ? 14 : 10.8), 52, 113))
+    xs = new Float32Array(columns + 1)
+    ys = new Float32Array(columns + 1)
+  }
+
+  function schedule() {
+    if (running && ctx && !frame && !document.hidden) frame = requestAnimationFrame(draw)
+  }
+  function clear() {
+    cancelAnimationFrame(frame)
+    frame = previous = energy = aim = pressure = input = speed = distance = wheel = 0
+    lastPoint = 0
+    pulses.length = 0
+    ctx?.clearRect(0, 0, w, h)
   }
   function enabled(on: boolean) {
     running = on
-    if (!on) {
-      cancelAnimationFrame(frameId)
-      frameId = 0
-      last = speedX = speedY = input = energy = scrollV = scrollGoal = 0
-      ripples = []
-      ctx?.clearRect(0,0,w,h)
-    }
+    lastY = scrollY
+    if (on) resize()
+    else clear()
   }
-  function point(x: number, y: number, isTouch: boolean) {
+
+  function point(x: number, y: number, touch: boolean) {
     if (!running) return
     const now = performance.now()
-    if (hasPointer && now - sampledAt > 4) {
-      const dt = Math.max(10, now - sampledAt)
-      speedX = Math.max(-1400, Math.min(1400, (x-oldX)/dt*1000))
-      speedY = Math.max(-1400, Math.min(1400, (y-oldY)/dt*1000))
-    }
-    if (!hasPointer) { px = x; py = y; speedX = speedY = 0 }
-    targetX = oldX = x
-    targetY = oldY = y
-    sampledAt = now
-    touch = isTouch
-    hasPointer = true
-    input = Math.min(1.35, .73 + Math.hypot(speedX,speedY)/1700)
-    start()
+    const elapsed = now - lastPoint
+    const fresh = !lastPoint || elapsed > 270
+    if (fresh && !pressure) { px = x; py = y }
+    if (!fresh && elapsed < 4) return
+    const dx = x - priorX, dy = y - priorY
+    const velocity = fresh ? 0 : Math.hypot(dx, dy) / Math.max(7, elapsed)
+    targetX = priorX = x
+    targetY = priorY = y
+    lastPoint = now
+    tilt = fresh ? 0 : clamp((dx - dy * .3) / (elapsed * 2.3), -1, 1)
+    input = Math.max(input, (touch ? .32 : .48) + .54 * Math.tanh(velocity * .95))
+    schedule()
   }
-  function leave() { hasPointer = false; input *= .6 }
+  function leave() { lastPoint = 0; input *= .4 }
   function scroll(y: number) {
-    const distance = y - lastY
+    if (running) {
+      distance += y - lastY
+      if (distance) schedule()
+    }
     lastY = y
-    if (!running || Math.abs(distance) < .5) return
-    if (!hasPointer) { px=targetX=w*.57; py=targetY=h*.52 }
-    scrollGoal = Math.max(-1.8, Math.min(1.8, scrollGoal+distance*.006))
-    input = Math.max(input,.78+Math.min(.38,Math.abs(distance)*.004))
-    start()
   }
   function ripple(x: number, y: number, force: number) {
     if (!running) return
-    if (!hasPointer) { px=targetX=x; py=targetY=y }
-    input = 1.1
-    ripples.push({x,y,age:0,force})
-    if (ripples.length>4)ripples.shift()
-    start()
+    const now = performance.now()
+    const close = now - lastPulse < 235
+    lastPulse = now
+    phase += 2.399963
+    const reach = Math.min(Math.hypot(w, h) * .69, short * 1.52)
+    pulses.push({
+      x, y, age: 0, phase, radius: 0, width: 38, power: 0,
+      reach: reach * (.77 + .23 * force), force: close ? force * .72 : force,
+    })
+    if (pulses.length > 3) pulses.shift()
+    aim = Math.max(aim, .85)
+    schedule()
   }
   function arrive() {
-    if (!running || hasPointer || !ctx) return
-    px = w * .64
-    py = h * .23
-    targetX = w * .57
-    targetY = h * .48
-    input = 1.16
-    scrollGoal = -.7
-    start()
+    if (!running || lastPoint) return
+    px = targetX = w * .67
+    py = targetY = h * .4
+    aim = .64
+    schedule()
   }
-  function start() {
-    if (!frameId && running && !document.hidden && ctx)frameId=requestAnimationFrame(draw)
-  }
-  function contours() {
-    if (!ctx)return
-    const lineCount = Math.round(Math.max(37, Math.min(92, h / (coarse ? 18 : 14))))
-    const sample = coarse ? 44 : Math.min(120, Math.max(68, Math.ceil(w / 18)))
-    const radius = Math.max(230,Math.min(w*.46,h*.62))
-    const r2=radius*radius
-    const rise=touch ? .75 : 1
-    const direction=Math.atan2(speedY,speedX+.001)
-    const overall=Math.min(.63,energy*.54)
-    ctx.lineWidth=.64
-    for (let line=0;line<lineCount;line++){
-      const t=line/(lineCount-1)
-      const base=(t*1.45-.225+.011*Math.sin(t*22+clock*.4)*energy)*h
-      const band=(line%7)/7
-      let closest=1
-      ctx.beginPath()
-      for(let j=0;j<=sample;j++){
-        const u=j/sample
-        let xx=(u*1.34-.17)*w
-        let yy=base+Math.sin(u*6.3+clock*.22+t*8)*h*.026*energy
-        yy+=Math.sin(u*12.7-clock*.32+t*14)*h*.013*energy
-        yy+=scrollV*(u-.5)*h*.18
-        const dx=xx-px,dy=yy-py
-        const influence=Math.exp(-(dx*dx*.84+dy*dy)/r2)
-        closest=Math.min(closest,Math.abs(dy)/h)
-        const angle=influence*(.8+energy*.40)*rise
-        const ca=Math.cos(angle),sa=Math.sin(angle)
-        xx=px+dx*ca-dy*sa
-        yy=py+dx*sa+dy*ca
-        const current=energy*influence
-        xx+=Math.sin(u*5.8+t*10+clock*.36)*16*current
-        yy+=Math.cos(u*6.1+t*13-clock*.25)*14*current
-        yy+=Math.sin(direction)*influence*9
-        if(!j)ctx.moveTo(xx,yy)
-        else ctx.lineTo(xx,yy)
+
+  function ribbons(c: CanvasRenderingContext2D) {
+    const scroll = Math.abs(wheel)
+    const spread = Math.max(155, short * .46)
+    const radius2 = spread * spread
+    const span = short * (.16 + .08 * scroll)
+    const offset = time * .56 + travel * 1.65
+    const turns = .56 + .18 * bend
+    const density = reducedQuality ? .7 : 1
+    const count = rows
+    const steps = Math.round(columns * density)
+    const strength = clamp(energy)
+    const scale = (coarse ? .95 : 1.04) * strength
+    const pointer = pressure * (1 - .46 * scroll)
+    const pulseCount = pulses.length
+    const phaseY = Math.sin(travel * .64) * .088
+    const drift = offset * .067
+    for (let i = 0; i <= count; i++) {
+      const v = i / count
+      const y = (v * 1.6 - .3) * h
+      const curl = .025 * Math.sin(13 * v + offset * .71)
+      const crest = .5 + .5 * Math.cos(14 * v - offset * .62)
+      const accent = i % 8 === 2
+      const depth = .105 + .18 * crest * crest + (accent ? .108 : 0)
+      const slope = wheel * (v - .5) * .54
+      const r = v * TAU + phaseY
+      for (let j = 0; j <= steps; j++) {
+        const u = j / steps
+        const x0 = (u * 1.48 - .24) * w
+        // Compress adjacent strands into pleats without a mechanical grid.
+        const fold = Math.sin(7.3 * u + 1.75 * r + offset)
+        const creases = Math.sin(4.75 * u - r * 1.42 + .46 * offset + fold * .37)
+        const x1 = x0 + span * (.16 * fold + slope) * strength
+        const y1 = y + h * curl * strength + span * (
+          (.45 * fold + .46 * creases) * strength
+          + wheel * (.94 * (u - .5) + .28 * Math.sin(4.62 * u + r + offset))
+          + .17 * Math.sin(3.8 * u + r * 2.3 - time * .63) * strength
+        )
+        const dx = x1 - px, dy = y1 - py
+        const near = Math.exp(-(dx * dx + dy * dy) / radius2)
+        const angle = turns * near * pointer
+        const cs = Math.cos(angle), sn = Math.sin(angle)
+        const spreadOut = 1 + .47 * near * pointer
+        let x = px + (dx * cs - dy * sn) * spreadOut
+        let yy = py + (dx * sn + dy * cs) * spreadOut
+        for (let k = 0; k < pulseCount; k++) {
+          const p = pulses[k]
+          const a = x - p.x, b = yy - p.y
+          const d = Math.sqrt(a * a + b * b) + .001
+          const t = (d - p.radius) / p.width
+          if (t > 2.7 || t < -3.2) continue
+          const impulse = p.power * Math.exp(-t * t * .83) * Math.cos(t * 1.95)
+          const displacement = 34 * impulse / (d + 16)
+          x += (a - b * .41) * displacement
+          yy += (b + a * .41) * displacement
+        }
+        xs[j] = x
+        ys[j] = yy
       }
-      // Fine and stronger contours make the same field legible across white,
-      // gray panels, black buttons, and text.
-      const accent=line%9===0
-      const a=(accent ? .70 : .25+band*.21)*overall*(.48+.52*Math.exp(-closest*3.7))
-      ctx.strokeStyle='rgba(255,255,255,'+a+')'
-      ctx.lineWidth=accent ? 1.06 : .68
-      ctx.stroke()
-      // The shorter strokes travel along the same paths as the contours.
-      if (accent && energy > .08) {
-        ctx.setLineDash([Math.max(13, w*.025), w*.38])
-        ctx.lineDashOffset = -w*(clock*.19 + t*1.82)
-        ctx.strokeStyle = 'rgba(255,255,255,' + Math.min(.64, (energy-.08)*.52) + ')'
-        ctx.lineWidth = 1.36
-        ctx.stroke()
-        ctx.setLineDash([])
+      // Quadratic interpolation keeps even tight turns and high-DPI edges smooth.
+      c.beginPath()
+      c.moveTo(xs[0], ys[0])
+      for (let k = 1; k < steps; k++) {
+        c.quadraticCurveTo(xs[k], ys[k], .5 * (xs[k] + xs[k+1]), .5 * (ys[k] + ys[k+1]))
       }
-    }
-  }
-  function particles(dt:number) {
-    if(!ctx)return
-    const r=Math.max(220,Math.min(w*.4,h*.52))
-    for(const b of bodies){
-      const dx=b.x-px,dy=b.y-py,d=Math.hypot(dx,dy)+1
-      const near=Math.exp(-(d*d)/(r*r))
-      const noise=Math.sin(b.x*.004+b.phase+clock*.19)+Math.cos(b.y*.006-b.phase-clock*.23)
-      const targetVX=(-dy/d*205*near+Math.cos(noise)*18+speedX*.09*near)*energy
-      const targetVY=(dx/d*205*near+Math.sin(noise)*18+speedY*.09*near-scrollV*108)*energy
-      const lerp=1-Math.exp(-dt*4/b.mass)
-      b.vx+=(targetVX-b.vx)*lerp
-      b.vy+=(targetVY-b.vy)*lerp
-      b.x+=b.vx*dt; b.y+=b.vy*dt
-      if(b.x < -30 || b.x>w+30 || b.y< -30 || b.y>h+30){resetBody(b);continue}
-      const speed=Math.hypot(b.vx,b.vy)
-      ctx.strokeStyle='rgba(255,255,255,'+Math.min(.78,energy*(.16+near*.54))+')'
-      ctx.lineWidth=(.6+b.mass*.4)
-      ctx.beginPath()
-      ctx.moveTo(b.x,b.y)
-      ctx.lineTo(b.x-b.vx*.054,b.y-b.vy*.054)
-      ctx.stroke()
-      if(near>.25 && speed>36){
-        ctx.fillStyle='rgba(255,255,255,'+energy*.75+')'
-        const size=.6+b.mass*.6
-        ctx.fillRect(b.x,b.y,size,size)
-      }
-    }
-  }
-  function draw(now:number) {
-    frameId=0
-    if(!running||document.hidden||!ctx)return
-    const interval = !coarse && (input>.4 || ripples.length) && w*h<3100000 ? 15 : 30
-    if(now-last<interval){start();return}
-    const dt=Math.min(.05,last?(now-last)*.001:.016)
-    last=now
-    clock+=dt
-    input*=Math.exp(-dt*3.7)
-    const ease=1-Math.exp(-dt*8)
-    energy+=(input-energy)*(input>energy?ease:dt*2.25)
-    px+=(targetX-px)*ease
-    py+=(targetY-py)*ease
-    scrollV+=(scrollGoal-scrollV)*ease
-    scrollGoal*=Math.exp(-dt*4)
-    speedX*=Math.exp(-dt*2.4);speedY*=Math.exp(-dt*2.4)
-    ctx.clearRect(0,0,w,h)
-    contours()
-    particles(dt)
-    for(const wave of ripples){
-      wave.age+=dt
-      const t=Math.min(1,wave.age/1.45)
-      const max=Math.hypot(w,h)*.8*wave.force
-      const radius=(1-Math.pow(1-t,2.5))*max
-      const alpha=(1-t)**1.5
-      const count=coarse?11:17
-      for(let i=0;i<count;i++){
-        const rr=Math.max(1,radius+i*(2.5+radius*.006))
-        ctx.beginPath()
-        ctx.ellipse(wave.x,wave.y,rr,rr*(.82+Math.sin(clock*.7)*.06),-.15,0,Math.PI*2)
-        ctx.strokeStyle='rgba(255,255,255,'+alpha*(i===0?.68:.21*(1-i/count))+')'
-        ctx.lineWidth=i===0?Math.max(1,5*(1-t)):Math.max(.5,1.4*(1-t))
-        ctx.stroke()
+      c.lineTo(xs[steps], ys[steps])
+      c.globalAlpha = clamp(depth * scale)
+      c.strokeStyle = pen || 'white'
+      c.lineWidth = accent ? 1.1 : .76
+      c.stroke()
+      // Sparse tapered highlights move along the lines, with direction and
+      // speed inherited from the wheel. No per-frame random positions.
+      c.fillStyle = 'white'
+      if (i % 3 === 1) {
+        const start = fract(v * 21.763 + drift * (1.2 + crest * .5) + travel * .058)
+        for (let n = 0; n < 4; n++) {
+          const s = fract(start + n * .25)
+          const t = s * steps
+          const index = Math.floor(t)
+          const a = xs[index], b = ys[index], dx = xs[index + 1] - a, dy = ys[index + 1] - b
+          const length = .65 + (n === 0 ? 3.1 : .7) * (.9 + scroll)
+          const opacity = strength * (n === 0 ? .67 : .42) * (.63 + .37 * crest)
+          c.globalAlpha = clamp(opacity)
+          c.beginPath()
+          c.ellipse(a + dx * (t - index), b + dy * (t - index), length, .77, Math.atan2(dy, dx), 0, TAU)
+          c.fill()
+        }
       }
     }
-    ripples=ripples.filter(r=>r.age<1.45)
-    if(energy>.008||input>.008||Math.abs(scrollV)>.008||ripples.length)start()
-    else { ctx.clearRect(0,0,w,h);last=0 }
+    c.globalAlpha = 1
   }
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){cancelAnimationFrame(frameId);frameId=0;ctx?.clearRect(0,0,w,h)}
-    else {last=0;start()}
+
+  function draw(now: number) {
+    frame = 0
+    if (!ctx || !running || document.hidden) return
+    const elapsed = previous ? (now - previous) / 1000 : .016
+    if (elapsed < .005) { schedule(); return }
+    // Keep strand positions stable, reducing path samples on slower frames.
+    slowFrames = clamp(slowFrames + (elapsed > .028 ? 1 : -.33), 0, 8)
+    if (slowFrames > 6) reducedQuality = true
+    const dt = Math.min(elapsed, .065)
+    previous = now
+    time += dt
+    const yDelta = clamp(distance, -h * .35, h * .35)
+    distance = 0
+    const raw = Math.tanh(yDelta / (dt * Math.max(840, h * 1.65)))
+    speed += (raw - speed) * follow(dt, raw === 0 ? 11 : 23)
+    wheel += (speed - wheel) * follow(dt, speed * wheel < 0 ? 22 : 12)
+    travel += wheel * dt * 2.3
+    px += (targetX - px) * follow(dt, 15)
+    py += (targetY - py) * follow(dt, 15)
+    bend += (tilt - bend) * follow(dt, 8)
+    tilt *= Math.exp(-dt * 4)
+    pressure += (input - pressure) * follow(dt, input > pressure ? 14 : 4.5)
+    input *= Math.exp(-dt * 5.3)
+    const flow = Math.pow(Math.abs(wheel), .56)
+    const desired = Math.max(aim, flow, pressure)
+    energy += (desired - energy) * follow(dt, desired > energy ? 18 : 4.8)
+    aim *= Math.exp(-dt * 3.7)
+    ctx.clearRect(0, 0, w, h)
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      advancePulse(pulses[i], dt)
+      if (pulses[i].age >= 1.45) pulses.splice(i, 1)
+    }
+    if (energy > .008) ribbons(ctx)
+    const size = clamp(short * .29, 105, 234)
+    for (const p of pulses) contact(ctx, p, size, coarse || reducedQuality)
+    if (energy > .008 || pressure > .008 || Math.abs(wheel) > .001 || pulses.length) {
+      schedule()
+    } else {
+      clear()
+      reducedQuality = false
+      slowFrames = 0
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clear()
+    else lastY = scrollY
   })
-  resize()
-  return {point,leave,scroll,ripple,resize,enabled,arrive}
+  return { point, leave, scroll, ripple, resize, enabled, arrive }
 }

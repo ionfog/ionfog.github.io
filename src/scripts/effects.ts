@@ -1,4 +1,5 @@
 import { mountFlow } from './flow'
+import { mountWheel } from './wheel'
 
 const root = document.documentElement
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -9,13 +10,22 @@ const progress = document.querySelector<HTMLElement>('.scroll-progress')
 const curtain = document.querySelector<HTMLElement>('.page-curtain')
 let enabled = false
 let lensTimer = 0
+let hovered: HTMLElement | null = null
+function setHovered(el: HTMLElement | null) {
+  if (hovered === el) return
+  hovered?.classList.remove('is-pointed')
+  el?.classList.add('is-pointed')
+  hovered = el
+}
 root.classList.add('js')
 
 const flow = mountFlow(field)
+const enableWheel = mountWheel()
 function setMotion(on: boolean) {
   enabled = on
   root.dataset.motion = on ? 'on' : 'off'
   flow.enabled(on)
+  enableWheel(on)
   if (!on) {
     hidePointer()
     document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach(el => el.style.removeProperty('translate'))
@@ -25,6 +35,7 @@ function setMotion(on: boolean) {
   document.dispatchEvent(new Event('ionfog:motion'))
 }
 function hidePointer() {
+  setHovered(null)
   clearTimeout(lensTimer)
   lens?.classList.remove('is-visible')
   flow.leave()
@@ -36,6 +47,7 @@ document.addEventListener('pointermove', event => {
   const target = event.target as Element
   flow.point(event.clientX, event.clientY, event.pointerType === 'touch')
   if (!finePointer.matches || event.pointerType !== 'mouse' || !lens) return
+  setHovered(target.closest<HTMLElement>('.invert-surface, .button'))
   lens.style.transform = 'translate3d(' + event.clientX + 'px,' + event.clientY + 'px,0)'
   lens.classList.add('is-visible')
   clearTimeout(lensTimer)
@@ -46,14 +58,25 @@ document.addEventListener('pointermove', event => {
 }, { passive: true })
 document.documentElement.addEventListener('pointerleave', hidePointer)
 window.addEventListener('blur', hidePointer)
-document.addEventListener('pointerdown', event => {
-  if (!enabled || !event.isPrimary || event.button !== 0) return
+// Start feedback for a confirmed click. Touch scrolling and text selections
+// can also start with pointerdown, without ever activating a control.
+document.addEventListener('click', event => {
+  if (!enabled || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
   const target = event.target as Element
-  flow.point(event.clientX, event.clientY, event.pointerType === 'touch')
-  if (!target.closest('[data-sculpture],[data-scatter],[data-print]')) {
-    flow.ripple(event.clientX, event.clientY, target.closest('button,a') ? .76 : 1)
+  if (target.closest('[data-sculpture],[data-scatter],[data-print]')) return
+  const action = target.closest('button,a')
+  if (!action && !window.getSelection()?.isCollapsed) return
+  if (target.closest('[data-shape][aria-pressed="true"]')) return
+  let x = event.clientX, y = event.clientY
+  if (event.detail === 0) {
+    if (!action) return
+    const rect = action.getBoundingClientRect()
+    x = rect.x + rect.width / 2
+    y = rect.y + rect.height / 2
   }
-}, { passive: true })
+  const overText = target.closest('p,dd,dt,.article-body,.project-demo,li')
+  flow.ripple(x, y, action ? .68 : overText ? .59 : 1)
+}, { capture: true, passive: true })
 document.addEventListener('ionfog:burst', e => {
   const { x, y } = (e as CustomEvent).detail
   flow.ripple(x, y, 1.45)
@@ -83,10 +106,9 @@ for (const el of document.querySelectorAll<HTMLElement>('[data-invert], .button,
     el.style.setProperty('--mx', (e.clientX - b.left) + 'px')
     el.style.setProperty('--my', (e.clientY - b.top) + 'px')
   }
-  el.addEventListener('pointerenter', position)
   el.addEventListener('pointermove', position)
-  el.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'touch' || !enabled) return
+  el.addEventListener('click', e => {
+    if (!(e instanceof PointerEvent) || e.pointerType !== 'touch' || !enabled) return
     position(e)
     el.classList.add('is-tapped')
     setTimeout(() => el.classList.remove('is-tapped'), 520)
@@ -108,6 +130,7 @@ if ('IntersectionObserver' in window && enabled) {
   }
 } else revealing.forEach(el => el.classList.add('is-visible'))
 function onScroll() {
+  setHovered(null)
   lens?.classList.remove('is-visible')
   flow.scroll(window.scrollY)
   const max = document.documentElement.scrollHeight - innerHeight

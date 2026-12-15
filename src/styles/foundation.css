@@ -76,8 +76,8 @@ button { border-radius: 0; }
 .button-secondary { background: transparent; color: var(--ink); border-color: #babab4; gap: 8px; }
 .button-primary::before { --button-fill: #404040; }
 .button::before { content: ''; position: absolute; inset: -2px; z-index: -1; background: var(--button-fill, var(--ink)); clip-path: circle(0% at var(--mx,50%) var(--my,50%)); transition: clip-path .6s cubic-bezier(.16,1,.3,1); }
-.button:hover::before, .button.is-tapped::before { clip-path: circle(150% at var(--mx,50%) var(--my,50%)); }
-.button:hover, .button.is-tapped { color: white; border-color: var(--accent); }
+.button:where(.is-pointed, html:not([data-motion='on']) *):hover::before, .button.is-tapped::before { clip-path: circle(150% at var(--mx,50%) var(--my,50%)); }
+.button:where(.is-pointed, html:not([data-motion='on']) *):hover, .button.is-tapped { color: white; border-color: var(--accent); }
 .button > svg { transition: transform .35s; }
 .button:hover > svg:last-child { transform: translate(2px,-2px); }
 .hero-art { min-width: 0; align-self: center; margin-left: -8px; }
@@ -131,4 +131,4 @@ button { border-radius: 0; }
 .skill-card:focus-visible { outline-offset: -4px; z-index: 1; }
 .invert-surface { position: relative; isolation: isolate; overflow: hidden; }
 .invert-surface::after { content: ''; position: absolute; z-index: 4; inset: -2px; background: white; mix-blend-mode: difference; pointer-events: none; clip-path: circle(0% at var(--mx,50%) var(--my,50%)); transition: clip-path .6s cubic-bezier(.16,1,.3,1); }
-.invert-surface:hover::after, .invert-surface:focus-visible::after, .invert-surface.is-tapped::after { clip-path: circle(150% at var(--mx,50%) var(--my,50%)); }
+.invert-surface:where(.is-pointed, html:not([data-motion='on']) *):hover::after, .invert-surface:focus-visible::after, .invert-surface.is-tapped::after { clip-path: circle(150% at var(--mx,50%) var(--my,50%)); }
