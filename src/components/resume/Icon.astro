@@ -1,0 +1,20 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right'
+import ArrowDown from '@lucide/astro/icons/arrow-down'
+import ArrowUp from '@lucide/astro/icons/arrow-up'
+import ArrowLeft from '@lucide/astro/icons/arrow-left'
+import Printer from '@lucide/astro/icons/printer'
+import Layers from '@lucide/astro/icons/layers'
+import Server from '@lucide/astro/icons/server'
+import SquareTerminal from '@lucide/astro/icons/square-terminal'
+import FileText from '@lucide/astro/icons/file-text'
+import Box from '@lucide/astro/icons/box'
+import MonitorCheck from '@lucide/astro/icons/monitor-check'
+import Info from '@lucide/astro/icons/info'
+import Globe from '@lucide/astro/icons/globe'
+const icons = { arrow: ArrowUpRight, down: ArrowDown, up: ArrowUp, back: ArrowLeft, print: Printer, layers: Layers, server: Server, terminal: SquareTerminal, document: FileText, info: Info, box: Box, monitor: MonitorCheck, globe: Globe }
+interface Props { name: keyof typeof icons; size?: number }
+const { name, size = 20 } = Astro.props
+const Icon = icons[name]
+---
+<Icon size={size} stroke-width={1.5} aria-hidden="true" />

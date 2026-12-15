@@ -1,0 +1,13 @@
+@import './foundation.css';
+@import './projects.css';
+@import './portfolio.css';
+@import './effects.css';
+@import './responsive.css';
+@import './resume.css';
+
+@media print {
+  .site-grain, .scroll-progress, #global-field, .pointer-lens, .page-curtain { display: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  :root { --ink: #161616; --muted: #484848; background: white; }
+  body { background: white; overflow: visible; }
+}

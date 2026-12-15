@@ -1,0 +1,26 @@
+---
+import Icon from './Icon.astro'
+---
+<div class="project-demo service-demo" data-demo="service">
+  <div class="demo-topline"><span class="eyebrow">DEPENDENCY DRILL</span><span class="demo-kind">交互示意</span></div>
+  <h4>三类健康检查</h4>
+  <p class="demo-description">切换阶段，查看基线、故障预期与恢复验收。</p>
+  <div class="segmented" role="group" aria-label="选择依赖故障演练阶段">
+    <button type="button" data-phase="normal" aria-pressed="false">正常阶段</button>
+    <button type="button" data-phase="interrupted" aria-pressed="true">依赖中断</button>
+    <button type="button" data-phase="recovered" aria-pressed="false">恢复阶段</button>
+  </div>
+  <div class="dependency-path" aria-hidden="true">
+    <span><Icon name="server" size={21}/><small>Web 应用</small></span>
+    <div class="dependency-line is-interrupted" data-dependency-line><i></i><b data-dependency-symbol>×</b><i></i></div>
+    <span><Icon name="layers" size={21}/><small>依赖服务</small></span>
+  </div>
+  <div class="checks" aria-live="polite" aria-atomic="true">
+    <span class="sr-only" data-phase-announcement>依赖中断阶段的演练预期</span>
+    <div class="check-row"><div><span>存活检查</span><small>Liveness</small></div><span class="http-status is-ok" data-liveness>HTTP 200</span></div>
+    <div class="check-row"><div><span>就绪检查</span><small>Readiness</small></div><span class="http-status is-warning" data-readiness>HTTP 503</span></div>
+    <div class="check-row"><div><span>业务请求</span><small>Business</small></div><span class="http-status is-warning" data-business>HTTP 503</span></div>
+  </div>
+  <p class="demo-note"><Icon name="info" size={14}/><span>以上为演练预期，非现场实测值。</span></p>
+  <noscript><p class="demo-note">启用 JavaScript 可切换阶段，当前展示依赖中断场景。</p></noscript>
+</div>

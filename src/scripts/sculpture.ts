@@ -1,0 +1,339 @@
+// Three parametric surfaces share particle identities, so each point can travel
+// continuously between forms. The mesh is generated once, not on every frame.
+type Vec3 = [number, number, number]
+const TAU = Math.PI * 2
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+]
+function unit(v: Vec3): Vec3 {
+  const length = Math.hypot(...v) || 1
+  return [v[0] / length, v[1] / length, v[2] / length]
+}
+function knot(t: number): Vec3 {
+  return [
+    (Math.sin(t) + 2 * Math.sin(2 * t)) * .202,
+    (Math.cos(t) - 2 * Math.cos(2 * t)) * .202,
+    -.295 * Math.sin(3 * t),
+  ]
+}
+function makeSurface(columns: number, strands: number) {
+  let seed = 78324
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  const count = columns * strands
+  // xyz(x3) + random, line, radius, dust.
+  const points = new Float32Array(count * 13)
+  let k = 0
+  for (let row = 0; row < strands; row++) {
+    const line = row / strands
+    const fray = random()
+    for (let i = 0; i < columns; i++) {
+      const r = random(), g = random(), q = random()
+      const dust = r < .075 ? Math.pow(random(), 1.35) : 0
+      const u = (i + random() * .32) / columns
+      const t = u * TAU
+      const v = (line + (random() - .5) * .002) * TAU
+      const center = knot(t)
+      const before = knot(t - .001)
+      const after = knot(t + .001)
+      const tangent = unit([after[0] - before[0], after[1] - before[1], after[2] - before[2]])
+      const normal = unit(cross(tangent, [0, 0, 1]))
+      const bitangent = cross(tangent, normal)
+      const phase = v + t * 1.75 + .23 * Math.sin(t * 3)
+      const width = .198 * (.89 + .17 * Math.cos(t * 3.0 + v * 2) + .075 * Math.sin(v * 5 + t * 2)) + .018 * (fray - .5) + dust * .215
+      const jitter = .003 + dust * .08
+      const cos = Math.cos(phase), sin = Math.sin(phase)
+      for (let a = 0; a < 3; a++) {
+        points[k++] = center[a] + width * (normal[a] * cos + bitangent[a] * sin) + (random() - .5) * jitter
+      }
+
+      const latitude = Math.acos(1 - (line + .5 / strands) * 2)
+      const longitude = t + latitude * 2.1
+      const sphereR = .665 + .027 * Math.sin(latitude * 15 + t * 3) + .025 * Math.cos(t * 4 + latitude * 5) + dust * .21
+      points[k++] = sphereR * Math.sin(latitude) * Math.cos(longitude)
+      points[k++] = sphereR * Math.cos(latitude)
+      points[k++] = sphereR * Math.sin(latitude) * Math.sin(longitude)
+
+      const fold = v + t * 2
+      const tube = .21 + .065 * Math.cos(fold * 3 - t) + dust * .16
+      const hoop = .545 + tube * Math.cos(fold) + .028 * Math.cos(5 * t)
+      points[k++] = hoop * Math.cos(t)
+      points[k++] = hoop * Math.sin(t) * .76 + .17 * Math.sin(t * 3 + .35)
+      points[k++] = tube * Math.sin(fold) + .215 * Math.cos(t * 2 + .35)
+      points[k++] = g
+      points[k++] = fray
+      points[k++] = q
+      points[k++] = dust
+    }
+  }
+  return { points, count }
+}
+
+const vertex = [
+  'precision highp float;',
+  'attribute vec3 formA, formB, formC;',
+  'attribute vec4 seed;',
+  'uniform vec3 weights;',
+  'uniform vec2 pointer, viewScale;',
+  'uniform float clock, pitch, yaw, spin, pointScale, burst, hover, swap, impulse;',
+  'varying float opacity, tint;',
+  'mat2 rot(float angle) { float c=cos(angle), s=sin(angle); return mat2(c,s,-s,c); }',
+  'void main(){',
+  '  vec3 p = formA*weights.x + formB*weights.y + formC*weights.z;',
+  '  float rnd=seed.x, strand=seed.y, size=seed.z, dust=seed.w;',
+  '  float phase=clock*.42 + p.x*4. + p.y*3. + p.z*5.;',
+  '  p *= 1.0 + .019*sin(phase)*(.50+strand) + .012*cos(phase*.65);',
+  '  p.xy=rot(spin)*p.xy;',
+  '  p.yz=rot(pitch)*p.yz;',
+  '  p.xz=rot(yaw)*p.xz;',
+  '  float perspective=3.8/(3.8-p.z);',
+  '  vec2 plane=p.xy*perspective;',
+  '  vec2 diff=plane-pointer;',
+  '  float d=length(diff);',
+  '  float pull=hover*exp(-9.5*d*d);',
+  '  vec2 direction=diff/max(.0001,d);',
+  '  plane+=direction*pull*(.077+.13*rnd)+vec2(-direction.y,direction.x)*.063*pull;',
+  '  float shift=(.1+size*.2)*sin(rnd*61.+clock*1.15);',
+  '  vec2 scatter=normalize(p.xy+vec2(.001,.001))*(.12+.65*size)+vec2(cos(38.*rnd),sin(47.*size))*(.09+.42*rnd);',
+  '  plane=rot(burst*(.15+shift) + swap*.45*(rnd-.5))*plane;',
+  '  plane+=scatter*burst*.62+swap*.19*vec2(cos(31.*rnd),sin(43.*size));',
+  '  plane.y+=burst*(rnd-.5)*.30;',
+  '  plane+=vec2(-plane.y,plane.x)*impulse*(.12+strand*.20);',
+  '  gl_Position=vec4(plane*viewScale,0.,1.);',
+  '  float front=smoothstep(-.55,.55,p.z);',
+  '  float fleck=mix(1.,.47,smoothstep(.0,.75,dust));',
+  '  gl_PointSize=max(1.,pointScale*(.62+size*1.05)*(.77+.54*front)*fleck*(1.+.35*burst+.23*pull));',
+  '  float edge=max(abs(gl_Position.x),abs(gl_Position.y));',
+  '  opacity=(.37+.49*front)*(.65+.35*strand)*fleck*(1.-.34*burst)*(1.-smoothstep(.78,1.,edge));',
+  '  tint=clamp(pull*1.6 + burst*(1.4-rnd*.55)+swap*.97+impulse*.31,0.,1.);',
+  '}',
+].join('\n')
+
+const fragment = [
+  'precision mediump float;',
+  'varying float opacity,tint;',
+  'void main(){',
+  ' float d=length(gl_PointCoord-.5);',
+  ' float alpha=1.-smoothstep(.30,.50,d);',
+  ' vec3 ink=vec3(mix(.03,.19,tint));',
+  ' gl_FragColor=vec4(ink,alpha*opacity*(1.-.12*tint));',
+  '}',
+].join('\n')
+
+function mountSculpture(stage: HTMLElement) {
+  const canvas = stage.querySelector<HTMLCanvasElement>('[data-sculpture]')
+  const wrap = stage.querySelector<HTMLElement>('.particle-canvas-wrap')
+  if (!canvas || !wrap) return
+  const mobile = matchMedia('(max-width: 720px)').matches
+  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: true, depth: false, powerPreference: 'low-power' })
+  if (!gl) {
+    stage.dataset.render = 'fallback'
+    return
+  }
+  const program = gl.createProgram()
+  if (!program) return
+  for (const [type, src] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    const shader = gl.createShader(type)
+    if (!shader) return
+    gl.shaderSource(shader, src)
+    gl.compileShader(shader)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.warn('Particle material unavailable', gl.getShaderInfoLog(shader))
+      stage.dataset.render = 'fallback'
+      return
+    }
+    gl.attachShader(program, shader)
+    gl.deleteShader(shader)
+  }
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { stage.dataset.render = 'fallback'; return }
+  gl.useProgram(program)
+  gl.enable(gl.BLEND)
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  gl.clearColor(0, 0, 0, 0)
+  const { points, count } = mobile ? makeSurface(380, 82) : makeSurface(590, 116)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW)
+  for (const [name, length, offset] of [['formA',3,0],['formB',3,3],['formC',3,6],['seed',4,9]] as const) {
+    const index = gl.getAttribLocation(program, name)
+    gl.enableVertexAttribArray(index)
+    gl.vertexAttribPointer(index, length, gl.FLOAT, false, 13 * 4, offset * 4)
+  }
+  const uniforms = Object.fromEntries(['weights','pointer','viewScale','clock','pitch','yaw','spin','pointScale','burst','hover','swap','impulse'].map(name => [name, gl.getUniformLocation(program, name)]))
+  let frameId = 0, last = 0, clock = 0
+  let yaw = -.16, pitch = .18, yawGoal = yaw, pitchGoal = pitch
+  let velocity = 0, inertia = 0, lastScrollY = window.scrollY, impulse = 0
+  let px = 0, py = 0, tx = 0, ty = 0, hover = 0, hoverGoal = 0
+  let drag = false, travel = 0, lastX = 0, lastY = 0
+  let visible = true, dirty = true, paused = document.documentElement.dataset.motion === 'off'
+  let requested = 0, burstTime = -10, transitionTime = -10
+  let weights = [1,0,0], previous = [...weights]
+  let sx = 1, sy = 1, pointScale = 1
+  function resize() {
+    if (!canvas || !gl) return
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    if (!w || !h) return
+    const ratio = Math.min(devicePixelRatio || 1, mobile ? 2 : 1.65, 1280 / w)
+    canvas.width = Math.round(w * ratio)
+    canvas.height = Math.round(h * ratio)
+    gl.viewport(0,0,canvas.width,canvas.height)
+    const scale = Math.min(w * 1.02, h * 1.07)
+    sx = scale / w
+    sy = scale / h
+    pointScale = ratio * Math.max(.82, scale / (mobile ? 300 : 445)) * 1.26
+    dirty = true
+    request()
+  }
+  function draw(now: number) {
+    frameId = 0
+    if (!gl || !visible || document.hidden) return
+    const dt = Math.min(.05, last ? (now - last) / 1000 : .016)
+    const animating = !paused || dirty
+    const interval = hover > .03 || drag || clock - burstTime < 1.6 || clock - transitionTime < 1.3 ? 16 : 32
+    if (!dirty && now - last < interval) { if (!paused) request(); return }
+    last = now
+    if (!paused) clock += dt
+    const ease = 1 - Math.exp(-dt * 9)
+    px += (tx - px) * ease
+    py += (ty - py) * ease
+    hover += (hoverGoal - hover) * ease
+    if (!drag) {
+      yawGoal += velocity * dt
+      pitchGoal += inertia * dt
+      velocity *= Math.exp(-dt * 4.3)
+      inertia *= Math.exp(-dt * 4.3)
+    }
+    yaw += (yawGoal - yaw) * (drag ? .61 : ease)
+    pitch += (pitchGoal - pitch) * (drag ? .61 : ease)
+    impulse *= Math.exp(-dt * 4)
+    const age = clock - burstTime
+    const burst = paused || age > 1.65 ? 0 : Math.sin(Math.pow(Math.min(1, age/1.65), .59) * Math.PI) * Math.exp(-age * .32)
+    const t = paused ? 1 : Math.min(1, Math.max(0, (clock - transitionTime) / 1.2))
+    const b = t * t * (3 - 2*t)
+    weights = previous.map((x, i) => x + ((i === requested ? 1 : 0) - x) * b)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.uniform3f(uniforms.weights, weights[0], weights[1], weights[2])
+    gl.uniform2f(uniforms.viewScale, sx, sy)
+    gl.uniform2f(uniforms.pointer, px, py)
+    gl.uniform1f(uniforms.pointScale, pointScale)
+    gl.uniform1f(uniforms.clock, clock)
+    gl.uniform1f(uniforms.pitch, pitch + Math.sin(clock * .27) * .17)
+    gl.uniform1f(uniforms.yaw, yaw + Math.sin(clock * .22) * .36)
+    gl.uniform1f(uniforms.spin, -.30 + clock * .09 + Math.sin(clock * .46) * .035)
+    gl.uniform1f(uniforms.burst, burst)
+    gl.uniform1f(uniforms.hover, paused ? 0 : hover)
+    gl.uniform1f(uniforms.impulse, paused ? 0 : impulse)
+    gl.uniform1f(uniforms.swap, paused ? 0 : Math.sin(t * Math.PI))
+    gl.drawArrays(gl.POINTS, 0, count)
+    if (stage.dataset.render !== 'webgl') stage.dataset.render = 'webgl'
+    dirty = false
+    if (animating && !paused) request()
+  }
+  function request() {
+    if (!frameId && !document.hidden && visible) frameId = requestAnimationFrame(draw)
+  }
+  function scatter() {
+    if (paused) return
+    burstTime = clock
+    const bounds = canvas!.getBoundingClientRect()
+    document.dispatchEvent(new CustomEvent('ionfog:burst', { detail: {
+      x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2,
+    }}))
+    dirty = true
+    request()
+  }
+  function changeShape(index: number) {
+    if (requested === index) { scatter(); return }
+    previous = [...weights]
+    requested = index
+    const counter = stage.querySelector('.stage-coordinate')
+    if (counter) counter.textContent = '0' + (index + 1) + ' / 03'
+    transitionTime = clock
+    stage.querySelectorAll<HTMLButtonElement>('[data-shape]').forEach(button => {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.shape) === index))
+    })
+    dirty = true
+    request()
+  }
+  stage.querySelectorAll<HTMLButtonElement>('[data-shape]').forEach(button => {
+    button.addEventListener('click', () => changeShape(Number(button.dataset.shape)))
+  })
+  stage.querySelector('[data-scatter]')?.addEventListener('click', () => {
+    if (!paused) scatter()
+    else changeShape((requested + 1) % 3)
+  })
+  function locate(event: PointerEvent) {
+    const rect = canvas!.getBoundingClientRect()
+    tx = ((event.clientX - rect.left) / rect.width * 2 - 1) / sx
+    ty = (1 - (event.clientY - rect.top) / rect.height * 2) / sy
+  }
+  canvas.addEventListener('pointerenter', (e) => { locate(e); hoverGoal = 1 })
+  canvas.addEventListener('pointermove', (e) => {
+    locate(e)
+    if (drag && !paused) {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY
+      travel += Math.abs(dx) + Math.abs(dy)
+      velocity = dx * .17
+      inertia = dy * .13
+      yawGoal += dx * .011
+      pitchGoal += dy * .01
+      lastX = e.clientX
+      lastY = e.clientY
+    }
+  })
+  canvas.addEventListener('pointerdown', (e) => {
+    if (paused || !e.isPrimary || e.button !== 0) return
+    drag = true
+    lastX = e.clientX
+    lastY = e.clientY
+    travel = 0
+    locate(e)
+    hoverGoal = 1
+    canvas.setPointerCapture(e.pointerId)
+    canvas.classList.add('is-dragging')
+  })
+  function endDrag(e: PointerEvent) {
+    if (!drag) return
+    drag = false
+    canvas!.classList.remove('is-dragging')
+    if (e.pointerType !== 'mouse') hoverGoal = 0
+    if (e.type === 'pointerup' && travel < 7) scatter()
+  }
+  canvas.addEventListener('pointerup', endDrag)
+  canvas.addEventListener('pointercancel', endDrag)
+  canvas.addEventListener('lostpointercapture', endDrag)
+  canvas.addEventListener('pointerleave', () => { if (!drag) hoverGoal = 0 })
+  function motionChange() {
+    paused = document.documentElement.dataset.motion === 'off'
+    if (paused) {
+      burstTime = -10
+      transitionTime = -10
+      velocity = inertia = impulse = hover = hoverGoal = 0
+      yawGoal = yaw
+      pitchGoal = pitch
+    }
+    dirty = true
+    request()
+  }
+  document.addEventListener('ionfog:motion', motionChange)
+  addEventListener('scroll', () => {
+    const distance = scrollY - lastScrollY
+    lastScrollY = scrollY
+    if (visible && !paused) impulse = Math.max(-1.4, Math.min(1.4, impulse + distance * .003))
+  }, { passive: true })
+  document.addEventListener('visibilitychange', request)
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stage.dataset.render = 'fallback'; visible = false })
+  canvas.addEventListener('webglcontextrestored', () => { stage.dataset.render = 'fallback' })
+  new ResizeObserver(resize).observe(wrap)
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting
+    if (visible) { dirty = true; request() }
+    else { cancelAnimationFrame(frameId); frameId = 0 }
+  }, { rootMargin: '40px 0px' }).observe(stage)
+  resize()
+}
+document.querySelectorAll<HTMLElement>('[data-particle-stage]').forEach(mountSculpture)

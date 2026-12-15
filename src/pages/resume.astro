@@ -1,0 +1,61 @@
+---
+import Layout from '../Layout.astro'
+import { frontmatter as resume, Content } from '../content/resume.md'
+import Icon from '../components/resume/Icon.astro'
+import ParticleSculpture from '../components/ParticleSculpture.astro'
+import ServiceDemo from '../components/resume/ServiceDemo.astro'
+import UpsDemo from '../components/resume/UpsDemo.astro'
+import PrintResume from '../components/resume/PrintResume.astro'
+
+interface Skill { id: string; project: string; title: string; icon: 'monitor' | 'box' | 'terminal' | 'document'; description: string }
+interface Project { id: string; number: string; title: string; observations: { label: string; text: string }[]; tools: string[]; scope: string; href: string }
+const title = resume.name + ' · ' + resume.nameLatin + ' — IT 运维 / Ionfog'
+---
+<Layout title={title} description={resume.name + '（' + resume.pinyin + ' / ' + resume.alias + '）的个人简历。' + resume.intro} isResume>
+  <main id="main">
+    <section class="hero container" id="about" aria-labelledby="name-heading">
+      <div class="hero-content">
+        <div class="hero-kicker" data-reveal><span class="status-mark"></span><span>IT OPERATIONS</span><span class="kicker-divider">/</span><span>个人简历</span></div>
+        <div class="name-lockup" data-reveal><h1 id="name-heading" data-kinetic>{resume.name}</h1><div class="name-latin"><span>{resume.pinyin}</span><small>{resume.alias}</small></div></div>
+        <p class="hero-role" data-reveal>{resume.position}<span>/</span>{resume.specialties.join(' · ')}</p>
+        <div class="hero-summary" data-reveal><Content/></div>
+        <div class="hero-actions" data-reveal><a class="button button-primary" href="#projects" data-magnetic><span>浏览代表项目</span><Icon name="arrow" size={17}/></a><button class="button button-secondary" type="button" data-print data-magnetic><Icon name="print" size={16}/><span>打印 / 存为 PDF</span></button></div>
+      </div>
+      <div class="hero-art"><ParticleSculpture/></div>
+      <div class="hero-bottom"><span lang="en">Hands-on operations.<br/><strong>Verifiable outcomes.</strong></span><span class="hero-bottom-center">实践 · 证据 · 验证</span><a href="#skills" data-magnetic><span>继续了解</span><Icon name="down" size={14}/></a></div>
+    </section>
+
+    <section class="skills section container" id="skills" aria-labelledby="skills-heading">
+      <div class="section-title-row" data-reveal><div><p class="eyebrow"><span>01</span> / CAPABILITIES</p><h2 id="skills-heading" data-kinetic>技术能力<span class="title-dot">.</span></h2></div><p class="section-side-note">在实践中积累，<br/>在验证中完善。</p></div>
+      <div class="skills-grid">
+        {resume.skills.map((skill: Skill, i: number) => <a class="skill-card invert-surface" href={'#project-' + skill.project} data-invert data-reveal style={'--reveal-delay:' + i * 70 + 'ms'}><div class="skill-top"><Icon name={skill.icon} size={25}/><span>0{i + 1}</span></div><h3>{skill.title}</h3><p>{skill.description}</p><span class="skill-corner" aria-hidden="true"><Icon name="arrow" size={16}/></span><span class="sr-only">查看{skill.project === 'service' ? '容器依赖故障演练' : 'UPS 离线回放'}</span></a>)}
+      </div>
+    </section>
+
+    <section class="projects section container" id="projects" aria-labelledby="projects-heading">
+      <div class="section-title-row" data-reveal><div><p class="eyebrow"><span>02</span> / SELECTED WORK</p><h2 id="projects-heading" data-kinetic>代表项目<span class="title-dot">.</span></h2></div><span class="work-count"><strong>02</strong><span>公开案例</span></span></div>
+      <div class="project-list">
+        {resume.projects.map((project: Project) => <article class="project-card" id={'project-' + project.id} aria-labelledby={'title-' + project.id}>
+          <div class="project-details" data-reveal>
+            <div class="project-index"><span>{project.number}</span><span>{project.id === 'service' ? 'SERVICE RECOVERY' : 'TELEMETRY REPLAY'}</span></div>
+            <h3 data-kinetic id={'title-' + project.id}>{project.title}</h3>
+            <dl class="project-observations">{project.observations.map((observation) => <div><dt>{observation.label}</dt><dd>{observation.text}</dd></div>)}</dl>
+            <div class="project-tools">{project.tools.map((tool) => <span>{tool}</span>)}</div>
+            <a class="case-link" href={project.href} data-magnetic><span>阅读公开案例</span><Icon name="arrow" size={19}/></a>
+          </div>
+          <div class="project-visual" data-reveal>
+            {project.id === 'service' ? <ServiceDemo/> : <UpsDemo/>}
+            <p class="project-boundary"><span>验证范围</span>{project.scope}</p>
+          </div>
+        </article>)}
+      </div>
+    </section>
+
+    <section class="closing container" aria-labelledby="closing-heading">
+      <div class="closing-copy" data-reveal><p class="eyebrow">EXPLORE MORE</p><h2 id="closing-heading" data-kinetic>继续<span>探索</span><span class="title-dot">.</span></h2><p>在作品站阅读完整案例，或通过 GitHub 了解更多。</p></div>
+      <div class="closing-actions" data-reveal><a class="invert-surface" data-invert href={resume.github} target="_blank" rel="noopener noreferrer"><span>GitHub 主页</span><Icon name="arrow" size={25}/><span class="sr-only">，在新标签页打开</span></a><a class="invert-surface" data-invert href="/"><span>返回作品站</span><Icon name="arrow" size={25}/></a></div>
+    </section>
+  </main>
+  <Fragment slot="print"><PrintResume/></Fragment>
+  <script src="../scripts/resume.ts"></script>
+</Layout>

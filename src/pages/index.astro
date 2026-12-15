@@ -1,40 +1,36 @@
 ---
 import Layout from '../Layout.astro'
+import ParticleSculpture from '../components/ParticleSculpture.astro'
+import Icon from '../components/resume/Icon.astro'
 import { projects } from '../projects'
-const posts=Object.entries(projects)
+const posts = Object.entries(projects)
 ---
 <Layout>
-<section class="hero">
-<canvas id="ion" aria-hidden="true"></canvas><script is:inline defer src="/ion.js"></script>
-<div class="wrap intro">
-<small><em>●</em>　IT OPERATIONS　/　PROJECT PORTFOLIO</small>
-<h1>Ionfog<em>.</em></h1>
-<p>容器服务排障与 UPS 监控验证。</p>
-<a class="cta" href="#notes">查看成果　 ↓</a>
-</div>
-<div class="wrap caption"><small>IONFOG　 /　离子雾</small><button id="motion" type="button">Ⅱ 暂停动效</button></div>
-</section>
-<main class="wrap">
-<section id="notes"><h2>工作成果 <small>CASE STUDIES</small></h2>
-{posts.map(([path,{frontmatter:f}])=><a class="row" href={'/'+path+'/'}>
-<svg viewBox="0 0 160 94" width="160" aria-hidden="true">
-<defs><pattern id={'grid'+f.date} width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#ffffff50"/></pattern></defs>
-<rect width="160" height="94" fill={'url(#grid'+f.date+')'}/>
-{f.tag==="Python"?<g fill="none" stroke="#64f4ff"><path d="M0 50H38l6-9 6 18 9-35 10 51 12-65 10 58 9-28 9 10H160" stroke-width="2"/><circle cx="109" cy="50" r="4" fill="#64f4ff"/></g>:<g stroke="#d4d6df" fill="#1a1b1d" transform="translate(80 47) skewY(-12)"><rect x="-29" y="-27" width="58" height="54" rx="5"/><rect x="-21" y="-19" width="42" height="38"/>{Array.from({length:9},(_,i)=><path d={'M-38 '+(i*5-20)+'h9m58 0h9'}/>)}<path fill="#a393ff" stroke="none" d="M4-15-10 3H0l-4 12L10-3H0Z"/></g>}
-</svg>
-<div><time>{f.date.replaceAll('-','.')}</time><small>　/　<em>{f.tag}</em></small><h3>{f.title}</h3></div><b>↗</b></a>)}
-</section>
-<section id="projects"><h2>开源项目 <small>PROJECTS</small></h2>
-{[['ops-incident-lab','运维故障实验与复盘']].map(([name,desc])=><a class="row" href={'https://github.com/ionfog/'+name}><div><h3>{name}</h3><p>{desc}</p></div><b>↗</b></a>)}</section>
-</main></Layout>
-<style>
-.hero{height:clamp(565px,72vh,800px);position:relative;display:flex;align-items:center;isolation:isolate}canvas{width:100%;height:100%;position:absolute;inset:0;z-index:-1}.intro{padding-top:40px}.intro small{color:#dededf;letter-spacing:.14em;font-size:11px}h1{font-size:clamp(96px,10.6vw,170px);letter-spacing:-.085em;line-height:1.1;margin:10px 0 20px -.055em}.intro p{color:#dedee0;font-size:17px}.cta{display:inline-block;border-radius:30px;padding:14px 24px;background:linear-gradient(110deg,#78efff,#bebfff);color:#101010;font-size:14px;font-weight:bold;margin-top:32px}.cta:hover{background:var(--hot);color:#060a15}.caption{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:space-between}.caption small{font-size:10px;letter-spacing:.17em}
-main section{padding:48px 0 15px}h2{font-size:26px;padding-bottom:24px;border-bottom:var(--border)}h2 small{margin-left:12px}.row{display:flex;align-items:center;gap:30px;border-bottom:var(--border);padding:24px 0}.row svg{background:#10162a;border-radius:8px}.row b{margin-left:auto;font:26px Arial}h3{margin:10px 0 5px;font-size:21px}#about p{margin:26px 0 60px;max-width:680px}
-@media(max-width:720px){.hero{height:680px}.intro{margin-top:100px;padding:0}.intro small{font-size:9px}.intro p{font-size:14px}h1{font-size:24vw}.cta{margin-top:20px;padding:11px 18px}.row{gap:12px}.row svg{width:22%;flex-shrink:0}.row b{font-size:17px}h3{font-size:16px}main section{padding-top:32px}small,time{font-size:10px}h2{font-size:22px}}
+  <main id="main">
+    <section class="hero home-hero container" aria-labelledby="home-heading">
+      <div class="hero-content">
+        <div class="hero-kicker" data-reveal><span class="status-mark"></span><span>IT OPERATIONS</span><span class="kicker-divider">/</span><span>PROJECT PORTFOLIO</span></div>
+        <h1 class="home-name" id="home-heading" data-reveal data-kinetic>Ionfog<span>.</span></h1>
+        <p class="home-intro" data-reveal>IT 运维实践，<br/>让恢复有据可查。</p>
+        <p class="home-description" data-reveal>我是剡尧。这里记录容器服务排障、<br/>故障演练与 UPS 监控验证。</p>
+        <div class="hero-actions" data-reveal><a class="button button-primary" href="/resume/" data-magnetic><span>个人简历</span><Icon name="arrow" size={17}/></a><a class="button button-secondary" href="#notes" data-magnetic><span>查看工作成果</span><Icon name="down" size={16}/></a></div>
+      </div>
+      <div class="hero-art"><ParticleSculpture/></div>
+      <div class="hero-bottom"><span lang="en">Small details.<br/><strong>Clearer systems.</strong></span><span class="hero-bottom-center">IONFOG / 离子雾</span><a href="#notes" data-magnetic>向下探索<Icon name="down" size={14}/></a></div>
+    </section>
 
-.hero{background:radial-gradient(ellipse 26% 35% at 72% 52%,#070a19 20%,#5539b6 53%,#7fefff 58%,#1748ae 61%,transparent 93%),#05070f}
-#motion{font-size:12px;background:none;color:#c2d2e9;border:0;cursor:pointer;padding:6px}.caption{align-items:center}
-h1{background:linear-gradient(150deg,#fff 15%,#cbebff 46%,#849ce0);background-clip:text;color:transparent;width:fit-content;padding-right:.1em}
-.row:hover b{transform:translate(3px,-3px)}.row b{transition:transform .2s}.row svg{border:1px solid #ffffff16}
-@media(max-width:720px){.hero{background-position:center;background-image:radial-gradient(ellipse 45% 22% at 52% 72%,#070a19 20%,#5539b6 53%,#7fefff 58%,#1748ae 61%,transparent 93%)}}
-</style>
+    <section class="section container home-work" id="notes" aria-labelledby="notes-heading">
+      <div class="section-title-row" data-reveal><div><p class="eyebrow"><span>01</span> / SELECTED WORK</p><h2 id="notes-heading" data-kinetic>工作成果<span class="title-dot">.</span></h2></div><p class="section-side-note">从问题、方法，<br/>到可复查的结果。</p></div>
+      <div class="case-list">
+        {posts.map(([slug, {frontmatter: f}], i) => <a class="case-row invert-surface" data-invert data-reveal href={'/' + slug + '/'}>
+          <span class="case-number">0{i + 1}</span>
+          <div class="case-preview" aria-hidden="true">{slug === 'service' ? <div class="server-preview"><span></span><span></span><span></span><i></i></div> : <svg viewBox="0 0 200 100" fill="none"><path d="M0 50H31l9-19 13 37 17-52 18 68 22-65 20 50 16-31 12 12H200" stroke="currentColor" stroke-width="1.5"/><circle cx="158" cy="50" r="4" fill="currentColor"/></svg>}</div>
+          <div class="case-summary"><div><time>{f.date.replaceAll('-', '.')}</time><span>{f.tag}</span></div><h3>{f.title}</h3><p>{slug === 'service' ? '现场分层排查 · 依赖中断演练 · 恢复验收' : '采样完整性 · 状态判断 · 边界条件测试'}</p></div>
+          <span class="case-arrow"><Icon name="arrow" size={28}/></span>
+        </a>)}
+      </div>
+    </section>
+
+    <section class="home-resume-callout container" data-reveal><div><p class="eyebrow">ABOUT THE PERSON</p><h2>剡尧<span>/ yanyao</span></h2><p>从具体的运维实践，了解我的技术能力。</p></div><a class="button button-primary" href="/resume/" data-magnetic><span>阅读个人简历</span><Icon name="arrow" size={19}/></a></section>
+  </main>
+</Layout>

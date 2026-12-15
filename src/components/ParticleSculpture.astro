@@ -1,0 +1,23 @@
+---
+import Icon from './resume/Icon.astro'
+---
+<div class="particle-stage" data-particle-stage>
+  <div class="particle-stage-top"><span>IONFOG　/　离子雾</span><span class="stage-coordinate" aria-hidden="true">01 / 03</span></div>
+  <div class="particle-canvas-wrap">
+    <canvas class="sculpture-canvas" data-sculpture aria-hidden="true"></canvas>
+    <svg class="sculpture-fallback" viewBox="0 0 600 500" fill="none" aria-hidden="true">
+      <defs><pattern id="particle-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#161616"/></pattern><mask id="particle-mask"><rect width="600" height="500" fill="black"/><ellipse cx="300" cy="250" rx="185" ry="151" transform="rotate(-35 300 250)" fill="white"/><ellipse cx="300" cy="250" rx="110" ry="79" transform="rotate(-35 300 250)" fill="black"/></mask></defs>
+      <rect width="600" height="500" fill="url(#particle-hatch)" mask="url(#particle-mask)"/>
+      <g stroke="#171717" stroke-width=".5">{Array.from({length:14},(_,i)=><ellipse cx="300" cy="250" rx={122+i*5} ry={72+i*6} transform={'rotate('+(-40+i*4)+' 300 250)'} />)}</g>
+    </svg>
+    <button class="scatter-button" type="button" data-scatter aria-label="散开并重组立体粒子"><span>散开</span><Icon name="arrow" size={15}/></button>
+  </div>
+  <div class="particle-stage-bottom">
+    <p class="particle-help"><span class="drag-symbol" aria-hidden="true">↔</span>拖动旋转<span>·</span>点击散开</p>
+    <div class="shape-switcher" role="group" aria-label="选择粒子形态">
+      <button type="button" data-shape="0" aria-pressed="true" aria-label="粒子形态一，结点"><span>01</span></button>
+      <button type="button" data-shape="1" aria-pressed="false" aria-label="粒子形态二，球体"><span>02</span></button>
+      <button type="button" data-shape="2" aria-pressed="false" aria-label="粒子形态三，环面"><span>03</span></button>
+    </div>
+  </div>
+</div>
