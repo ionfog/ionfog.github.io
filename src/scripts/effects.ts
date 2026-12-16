@@ -27,25 +27,40 @@ function setMotion(on: boolean) {
   enableWheel(on)
   if (!on) {
     hidePointer()
-    document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach(el => el.style.removeProperty('translate'))
-    document.querySelectorAll<HTMLElement>('[data-reveal]').forEach(el => el.classList.add('is-visible'))
+    clearTap()
   }
   document.dispatchEvent(new Event('ionfog:motion'))
+}
+let tapped: HTMLElement | null = null
+let tapTimer = 0
+function clearTap() {
+  window.clearTimeout(tapTimer)
+  tapped?.classList.remove('is-tapped')
+  tapped = null
 }
 function hidePointer() {
   setHovered(null)
   clearTimeout(lensTimer)
-  lens?.classList.remove('is-visible')
+  lens?.classList.remove('is-visible', 'is-type', 'is-action', 'is-drawing')
   flow.leave()
 }
 setMotion(!reduced.matches)
 reduced.addEventListener('change', event => setMotion(!event.matches))
 document.addEventListener('pointermove', event => {
-  if (!enabled || !event.isPrimary) return
-  const target = event.target as Element
+  if (!enabled || !event.isPrimary || !(event.target instanceof Element)) return
+  const target = event.target
+  if (target.closest('.site-header, .segmented, .project-record summary, .shape-switcher') ||
+      (event.buttons && !target.closest('[data-sculpture]') && window.getSelection()?.type === 'Range')) {
+    hidePointer()
+    return
+  }
+  // Let the browser distinguish a tap from touch scrolling before reacting.
+  if (event.pointerType === 'touch' && !target.closest('[data-sculpture]')) return
   flow.point(event.clientX, event.clientY, event.pointerType === 'touch')
   if (!finePointer.matches || event.pointerType !== 'mouse' || !lens) return
-  setHovered(target.closest<HTMLElement>('.invert-surface, .button'))
+  const next = target.closest<HTMLElement>('.invert-surface, .button')
+  if (next && next !== hovered && next.matches('.button')) position(next, event)
+  setHovered(next)
   lens.style.transform = 'translate3d(' + event.clientX + 'px,' + event.clientY + 'px,0)'
   lens.classList.add('is-visible')
   clearTimeout(lensTimer)
@@ -56,6 +71,11 @@ document.addEventListener('pointermove', event => {
 }, { passive: true })
 document.documentElement.addEventListener('pointerleave', hidePointer)
 window.addEventListener('blur', hidePointer)
+document.addEventListener('pointercancel', hidePointer, { passive: true })
+document.addEventListener('lostpointercapture', hidePointer, true)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hidePointer(); clearTap() }
+})
 // Start feedback for a confirmed click. Touch scrolling and text selections
 // can also start with pointerdown, without ever activating a control.
 document.addEventListener('click', event => {
@@ -72,8 +92,9 @@ document.addEventListener('click', event => {
     x = rect.x + rect.width / 2
     y = rect.y + rect.height / 2
   }
-  const overText = target.closest('p,dd,dt,.article-body,.project-demo,li')
-  flow.ripple(x, y, action ? .68 : overText ? .59 : 1)
+  const overText = target.closest('p,dd,dt,.article-body,.project-demo,li,h1,h2,h3')
+  if (action && target.closest('.segmented,summary,.site-header,.shape-switcher,.skill-card')) return
+  flow.ripple(x, y, action ? .53 : overText ? .36 : 1)
 }, { capture: true, passive: true })
 document.addEventListener('ionfog:burst', e => {
   const { x, y } = (e as CustomEvent).detail
@@ -81,55 +102,32 @@ document.addEventListener('ionfog:burst', e => {
 })
 document.addEventListener('focusin', event => {
   const item = event.target as HTMLElement
-  if (enabled && item.matches(':focus-visible')) {
+  if (enabled && item.matches(':focus-visible') && !item.closest('.segmented, .shape-switcher, summary, .site-header')) {
     const bounds = item.getBoundingClientRect()
     flow.point(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, false)
   }
 })
 
-for (const el of document.querySelectorAll<HTMLElement>('[data-magnetic]')) {
-  el.addEventListener('pointermove', e => {
-    if (!enabled || !finePointer.matches || e.pointerType !== 'mouse') return
-    const b = el.getBoundingClientRect()
-    const mx = Math.max(-5, Math.min(5, (e.clientX - b.left - b.width / 2)*.12))
-    const my = Math.max(-4, Math.min(4, (e.clientY - b.top - b.height / 2)*.16))
-    el.style.translate = mx + 'px ' + my + 'px'
-  })
-  el.addEventListener('pointerleave', () => { el.style.removeProperty('translate') })
+// The target stays put. Keep the reveal origin fixed throughout one hover.
+function position(element: HTMLElement, event: MouseEvent) {
+  const box = element.getBoundingClientRect()
+  element.style.setProperty('--mx', (event.clientX - box.left) + 'px')
+  element.style.setProperty('--my', (event.clientY - box.top) + 'px')
 }
-for (const el of document.querySelectorAll<HTMLElement>('[data-invert], .button, [data-kinetic]')) {
-  function position(e: PointerEvent) {
-    if (!enabled) return
-    const b = el.getBoundingClientRect()
-    el.style.setProperty('--mx', (e.clientX - b.left) + 'px')
-    el.style.setProperty('--my', (e.clientY - b.top) + 'px')
-  }
-  el.addEventListener('pointermove', position)
-  el.addEventListener('click', e => {
-    if (!(e instanceof PointerEvent) || e.pointerType !== 'touch' || !enabled) return
-    position(e)
-    el.classList.add('is-tapped')
-    setTimeout(() => el.classList.remove('is-tapped'), 520)
-  }, { passive: true })
-  el.addEventListener('pointercancel', () => el.classList.remove('is-tapped'))
-}
-const revealing = document.querySelectorAll<HTMLElement>('[data-reveal]')
-if ('IntersectionObserver' in window && enabled) {
-  const reveal = new IntersectionObserver(entries => {
-    for (const entry of entries) if (entry.isIntersecting) {
-      const el = entry.target as HTMLElement
-      el.classList.add('is-visible')
-      reveal.unobserve(el)
-    }
-  }, { threshold: .025, rootMargin: '0px 0px 45px' })
-  for (const el of revealing) {
-    if (el.getBoundingClientRect().top < innerHeight) el.classList.add('is-visible')
-    else { el.classList.add('will-reveal'); reveal.observe(el) }
-  }
-} else revealing.forEach(el => el.classList.add('is-visible'))
+document.addEventListener('click', event => {
+  if (!enabled || !('pointerType' in event) || event.pointerType !== 'touch') return
+  const el = (event.target as Element).closest<HTMLElement>('.button')
+  if (!el || el.hasAttribute('data-print')) return
+  clearTap()
+  position(el, event)
+  tapped = el
+  el.classList.add('is-tapped')
+  tapTimer = window.setTimeout(clearTap, 320)
+}, { passive: true })
+document.addEventListener('pointerdown', clearTap, { passive: true })
 function onScroll() {
-  setHovered(null)
-  lens?.classList.remove('is-visible')
+  if (hovered || lens?.classList.contains('is-visible')) hidePointer()
+  if (tapped) clearTap()
   flow.scroll(window.scrollY)
   updateProgress()
 }
@@ -145,7 +143,7 @@ if (enabled) requestAnimationFrame(() => flow.arrive())
 
 // Keep link activation native. No delayed navigation or opaque cover can
 // outlive a canceled navigation or a history restoration.
-window.addEventListener('pagehide', hidePointer)
+window.addEventListener('pagehide', () => { hidePointer(); clearTap() })
 window.addEventListener('pageshow', e => {
   if (e.persisted) setMotion(!reduced.matches)
   onScroll()

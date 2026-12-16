@@ -29,23 +29,23 @@ const title = resume.name + ' · ' + resume.nameLatin + ' — IT 运维 / Ionfog
   <main id="main">
     <section class="hero container" id="about" aria-labelledby="name-heading">
       <div class="hero-content">
-        <div class="hero-kicker" data-reveal><span class="status-mark"></span><span>IT OPERATIONS</span><span class="kicker-divider">/</span><span>个人简历</span></div>
-        <div class="name-lockup" data-reveal><h1 id="name-heading" data-kinetic>{resume.name}</h1><div class="name-latin"><span>{resume.pinyin}</span><small>{resume.alias}</small></div></div>
-        <p class="hero-role" data-reveal>{resume.position}<span>/</span>{resume.specialties.join(' · ')}</p>
-        <p class="hero-summary" data-reveal>{resume.intro}</p>
-        <div class="hero-actions" data-reveal><a class="button button-primary" href="#projects" data-magnetic><span>浏览代表项目</span><Icon name="arrow" size={17}/></a><button class="button button-secondary" type="button" data-print data-magnetic><Icon name="print" size={16}/><span>打印 / 存为 PDF</span></button></div>
+        <div class="hero-kicker"><span class="status-mark"></span><span>IT OPERATIONS</span><span class="kicker-divider">/</span><span>个人简历</span></div>
+        <div class="name-lockup"><h1 id="name-heading" data-kinetic>{resume.name}</h1><div class="name-latin"><span>{resume.pinyin}</span><small>{resume.alias}</small></div></div>
+        <p class="hero-role">{resume.position}<span>/</span>{resume.specialties.join(' · ')}</p>
+        <p class="hero-summary">{resume.intro}</p>
+        <div class="hero-actions"><a class="button button-primary" href="#projects"><span>浏览代表项目</span><Icon name="arrow" size={17}/></a><button class="button button-secondary" type="button" data-print><Icon name="print" size={16}/><span>打印 / 存为 PDF</span></button></div>
       </div>
       <div class="hero-art"><ParticleSculpture/></div>
-      <div class="hero-bottom"><span lang="en">Hands-on operations.<br/><strong>Verifiable outcomes.</strong></span><span class="hero-bottom-center">实践 · 证据 · 验证</span><a href="#skills" data-magnetic><span>继续了解</span><Icon name="down" size={14}/></a></div>
+      <div class="hero-bottom"><span lang="en">Hands-on operations.<br/><strong>Verifiable outcomes.</strong></span><span class="hero-bottom-center">实践 · 证据 · 验证</span><a href="#skills"><span>继续了解</span><Icon name="down" size={14}/></a></div>
     </section>
 
     <section class="skills section container" id="skills" aria-labelledby="skills-heading">
-      <div class="section-title-row" data-reveal>
+      <div class="section-title-row">
         <div><p class="eyebrow"><span>01</span> / CAPABILITIES</p><h2 id="skills-heading" data-kinetic>技术能力<span class="title-dot">.</span></h2></div>
       </div>
       <div class="skills-grid">
         {resume.skills.map((skill: Skill, i: number) => (
-          <a class="skill-card invert-surface" href={'#project-' + skill.project} data-invert data-slide="skill">
+          <a class="skill-card invert-surface" href={'#project-' + skill.project} data-invert data-entrance>
             <div class="skill-top"><Icon name={skill.icon} size={25}/><span>{number(i + 1)}</span></div>
             <h3>{skill.title}</h3>
             <p>{skill.description}</p>
@@ -57,7 +57,7 @@ const title = resume.name + ' · ' + resume.nameLatin + ' — IT 运维 / Ionfog
     </section>
 
     <section class="projects section container" id="projects" aria-labelledby="projects-heading">
-      <div class="section-title-row" data-reveal>
+      <div class="section-title-row">
         <div><p class="eyebrow"><span>02</span> / SELECTED WORK</p><h2 id="projects-heading" data-kinetic>代表项目<span class="title-dot">.</span></h2></div>
         <span class="work-count"><strong>{number(projects.length)}</strong><span>项实践</span></span>
       </div>
@@ -67,10 +67,10 @@ const title = resume.name + ' · ' + resume.nameLatin + ' — IT 运维 / Ionfog
           const demo = key === 'service' || key === 'ups'
           const mirrored = i % 2 !== 0
           return (
-            <article class:list={['project-card', { mirrored, 'project-text-only': !demo }]} id={'project-' + key} aria-labelledby={'title-' + key}>
-              <div class="project-details" data-slide={mirrored ? 'right' : 'left'}>
+            <article class:list={['project-card', { mirrored, 'project-text-only': !demo }]} data-entrance id={'project-' + key} aria-labelledby={'title-' + key}>
+              <div class="project-details">
                 <div class="project-index"><span>{number(i + 1)}</span>{project.label && <span>{project.label}</span>}</div>
-                <h3 data-kinetic id={'title-' + key}>{project.title}</h3>
+                <h3 data-kinetic id={'title-' + key}>{project.title.split(/(?<=与)/).map((part: string) => <span class="project-title-part">{part}</span>)}</h3>
                 {project.summary && <p class="project-summary">{project.summary}</p>}
                 {!!project.tools?.length && (
                   <div class="project-tools">{project.tools.map(tool => <span>{tool}</span>)}</div>
@@ -87,11 +87,11 @@ const title = resume.name + ' · ' + resume.nameLatin + ' — IT 运维 / Ionfog
                 )}
                 {!demo && project.scope && <p class="project-boundary">{project.scope}</p>}
                 {project.href && (
-                  <a class="case-link" href={project.href} data-magnetic><span>阅读公开案例</span><Icon name="arrow" size={19}/></a>
+                  <a class="case-link" href={project.href}><span>阅读公开案例</span><Icon name="arrow" size={19}/></a>
                 )}
               </div>
               {demo && (
-                <div class="project-visual" data-slide={mirrored ? 'panel-left' : 'panel-right'}>
+                <div class="project-visual">
                   {key === 'service' ? <ServiceDemo/> : <UpsDemo/>}
                   {project.scope && <p class="project-boundary"><span>验证范围</span>{project.scope}</p>}
                 </div>
@@ -103,8 +103,8 @@ const title = resume.name + ' · ' + resume.nameLatin + ' — IT 运维 / Ionfog
     </section>
 
     <section class="closing container" aria-labelledby="closing-heading">
-      <div class="closing-copy" data-slide="left"><p class="eyebrow">EXPLORE MORE</p><h2 id="closing-heading" data-kinetic>继续<span>探索</span><span class="title-dot">.</span></h2><p>在作品站阅读完整案例，或通过 GitHub 了解更多。</p></div>
-      <div class="closing-actions" data-slide="right"><a class="invert-surface" data-invert href={resume.github} target="_blank" rel="noopener noreferrer"><span>GitHub 主页</span><Icon name="arrow" size={25}/><span class="sr-only">，在新标签页打开</span></a><a class="invert-surface" data-invert href="/"><span>返回作品站</span><Icon name="arrow" size={25}/></a></div>
+      <div class="closing-copy" data-entrance><p class="eyebrow">EXPLORE MORE</p><h2 id="closing-heading" data-kinetic>继续<span>探索</span><span class="title-dot">.</span></h2><p>在作品站阅读完整案例，或通过 GitHub 了解更多。</p></div>
+      <div class="closing-actions" data-entrance><a class="invert-surface" data-invert href={resume.github} target="_blank" rel="noopener noreferrer"><span>GitHub 主页</span><Icon name="arrow" size={25}/><span class="sr-only">，在新标签页打开</span></a><a class="invert-surface" data-invert href="/"><span>返回作品站</span><Icon name="arrow" size={25}/></a></div>
     </section>
   </main>
   <Fragment slot="print"><PrintResume/></Fragment>

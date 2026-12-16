@@ -1,11 +1,10 @@
 <style is:global>
-/* Resting cards stay in document flow. The Web Animations API adds only a
-   temporary entrance, so anchors, selection and printing remain stable. */
+/* Sections keep generous space in the reading flow. Links land near their headings. */
 .skill-card { min-height: 300px; padding-block: 35px 46px; }
 .skill-card > p { max-width: 15em; text-wrap: pretty; }
 .skills-grid { margin-top: 42px; }
-.section { padding-top: 116px; }
-.projects.section { padding-top: 132px; }
+.section { --section-space: 116px; padding-top: var(--section-space); scroll-margin-top: calc(24px - var(--section-space)); }
+.projects.section { --section-space: 132px; }
 .hero-summary { max-width: 430px; text-wrap: balance; }
 .project-list { gap: 104px; margin-top: 47px; }
 .project-details { display: flex; flex-direction: column; padding: 48px 42px 37px; }
@@ -24,9 +23,64 @@
 .project-record .project-observations > div { grid-template-columns: 1fr; gap: 7px; }
 .project-details .case-link { margin-top: auto; }
 .project-record summary:focus-visible { outline-offset: 2px; }
-.project-record summary:hover > span { scale: 1.25; }
+@media (hover: hover) { .project-record summary:hover > span { scale: 1.2; } }
 .project-record summary > span { transition: scale .28s; }
-.screen-resume main { overflow-x: clip; }
+.project-card { position: relative; }
+.project-details, .project-visual, .closing-copy { min-width: 0; }
+.project-details h3, .hero-role { overflow-wrap: anywhere; }
+.project-title-part { display: inline-block; max-width: 100%; }
+.project-record summary { color: #292929; }
+.project-record[open] summary { border-bottom: 1px solid var(--line); }
+.project-record[open] .project-observations { margin-top: 21px; }
+.skill-card::before, .project-card::before, .case-row::before {
+  content: ''; position: absolute; z-index: 2; inset: -1px 0 auto;
+  height: 2px; background: var(--ink); pointer-events: none;
+  transform: scaleX(0); transform-origin: left;
+}
+.skill-card::before, .case-row::before { top: 0; }
+.project-card.mirrored::before, .case-row:nth-child(even)::before { transform-origin: right; }
+.skill-card:nth-child(2) { --stagger: 60ms; }
+.skill-card:nth-child(3) { --stagger: 120ms; }
+.skill-card:nth-child(4) { --stagger: 180ms; }
+@media (max-width: 860px) {
+  .skill-card:nth-child(odd) { --stagger: 0ms; }
+  .skill-card:nth-child(even) { --stagger: 65ms; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Only decorative rules, labels and illustrations move. The card, focus
+     ring, disclosure and all buttons remain in their resting positions. */
+  .arriving { --ease: cubic-bezier(.18,.75,.24,1); }
+  .arriving:is(.skill-card,.project-card,.case-row)::before {
+    animation: draw-rule .82s var(--ease) var(--stagger,0ms) both;
+  }
+  .arriving.skill-card .skill-top { animation: lift .48s var(--ease) var(--stagger,0ms) backwards; }
+  .arriving.skill-card h3 { animation: lift .56s var(--ease) calc(var(--stagger,0ms) + 45ms) backwards; }
+  .arriving.skill-card p { animation: lift .6s var(--ease) calc(var(--stagger,0ms) + 80ms) backwards; }
+  .arriving.project-card .project-index > span:first-child::after {
+    animation: extend-rule .65s var(--ease) backwards; transform-origin: left;
+  }
+  .arriving.project-card .project-details h3, .arriving.case-row .case-summary {
+    animation: title-in .64s var(--ease) backwards;
+  }
+  .arriving.mirrored, .arriving.case-row:nth-child(even) { --title-offset: 21px; }
+  .arriving.case-row .server-preview > span { animation: lift .6s var(--ease) backwards; }
+  .arriving.case-row .server-preview > span:nth-child(2) { animation-delay: 60ms; }
+  .arriving.case-row .server-preview > span:nth-child(3) { animation-delay: 120ms; }
+  .arriving.case-row .case-preview svg path { animation: chart-in .78s var(--ease) backwards; }
+  .arriving.closing-copy h2, .arriving.home-resume-callout h2 { animation: lift .56s var(--ease) backwards; }
+  .arriving.closing-actions svg, .arriving.article-resume-link > svg { animation: arrow-in .62s var(--ease) backwards; }
+  .arriving.closing-actions a:nth-child(2) svg { animation-delay: 90ms; }
+}
+@keyframes draw-rule {
+  0% { transform: scaleX(0); }
+  60% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes extend-rule { from { transform: scaleX(.12); } }
+@keyframes chart-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes lift { from { opacity: .5; transform: translateY(16px); } }
+@keyframes title-in { from { opacity: .5; transform: translateX(var(--title-offset,-21px)); } }
+@keyframes arrow-in { from { opacity: .45; transform: translate(-10px,10px); } }
 .project-card.mirrored { grid-template-columns: 1fr 1.13fr; }
 .project-card.mirrored .project-details { order: 2; }
 .project-card.mirrored .project-visual { order: 1; border-left: 0; border-right: 1px solid var(--line); }
@@ -47,8 +101,8 @@
   .skill-card { min-height: 290px; }
 }
 @media (max-width: 860px) {
-  .section { padding-top: 91px; }
-  .projects.section { padding-top: 106px; }
+  .section { --section-space: 91px; }
+  .projects.section { --section-space: 106px; }
   .skill-card { min-height: 255px; }
   .project-list { gap: 66px; margin-top: 37px; }
   .project-details { padding: 41px 34px; }
@@ -63,20 +117,20 @@
   .closing { margin-top: 106px; }
 }
 @media (max-width: 640px) {
-  .section { padding-top: 79px; }
+  .section { --section-space: 79px; }
   .skills-grid { margin-top: 30px; }
   .skill-card { min-height: 275px; padding-block: 29px 39px; }
-  .projects.section { padding-top: 92px; }
+  .projects.section { --section-space: 92px; }
   .project-list { margin-top: 32px; gap: 57px; }
   .project-details { padding: 31px 24px 29px; }
   .project-details h3 { font-size: 24px; }
-  .project-summary { font-size: 15px; margin-top: 23px; }
+  .project-summary { font-size: 15px; margin-top: 20px; text-wrap: pretty; }
   .project-details .project-tools { margin-top: 27px; margin-bottom: 25px; }
-  .project-record summary { font-size: 12px; }
+  .project-record summary { font-size: 13px; }
   .project-record .project-observations { margin-block: 12px 23px; }
   .project-visual { padding: 21px 15px 25px; }
   .project-details .project-record { margin-top: 5px; margin-bottom: 23px; }
-  .project-details .case-link { margin-top: 0; }
+  .project-details .case-link { margin-top: 0; font-size: 13px; }
   .home-work .case-row { min-height: 181px; }
   .home-resume-callout { margin-top: 83px; }
   .closing { margin-top: 85px; }
@@ -84,7 +138,7 @@
 @media (max-width: 360px) {
   .skill-card { min-height: 298px; }
   .project-details { padding-inline: 20px; }
-  .project-details h3 { font-size: 23px; }
+  .project-details h3 { font-size: 22px; }
 }
 @media print {
   .section, .projects.section { padding-top: 6mm; }
@@ -92,137 +146,48 @@
   .project-list { gap: 8mm; }
   .home-work .case-row { min-height: 35mm; }
   .home-resume-callout { margin-top: 6mm; }
-  [data-slide] { opacity: 1 !important; transform: none !important; }
 }
 
 </style>
 <script>
-// Measure layout boxes before paint. Only the temporary transforms move,
-// so an entrance cannot change its own trigger or the target of an anchor.
-const media = matchMedia('(prefers-reduced-motion: reduce)')
-const narrow = matchMedia('(max-width: 860px)')
-const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-slide]'))
-const playing = new Map<HTMLElement, Animation>()
-const entered = new Set<HTMLElement>()
-let frame = 0
-let previous = scrollY
-let printing = false
-let held: Animation | undefined
-
-function stop(card: HTMLElement) {
-  playing.get(card)?.cancel()
-  playing.delete(card)
+// Observe the stable box once. A jump, keyboard focus, reverse scrolling or
+// restoring browser history must never conceal a control that is in view.
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const cards = document.querySelectorAll<HTMLElement>('[data-entrance]')
+const running = new Map<HTMLElement, number>()
+function finish(card: HTMLElement) {
+  clearTimeout(running.get(card))
+  running.delete(card)
+  card.classList.remove('arriving')
 }
-
-function entrance(card: HTMLElement, direction: number) {
-  if (card.contains(document.activeElement)) return
-  const mode = card.dataset.slide!
-  const compact = narrow.matches
-  const isSkill = mode === 'skill'
-  const isRow = mode.startsWith('row')
-  const isPanel = mode.startsWith('panel')
-  const i = isSkill ? Array.prototype.indexOf.call(card.parentElement!.children, card) : 0
-  const column = i % 4
-  const side = isSkill ? (i % (compact ? 2 : 4) < (compact ? 1 : 2) ? -1 : 1)
-    : mode.endsWith('left') ? -1 : 1
-  const outer = column === 0 || column === 3
-  const distance = Math.min(innerWidth * (compact ? .19 : .21), compact ? 118 : 260)
-  const dx = side * distance * (isSkill ? (outer ? .95 : .62) : isRow ? 1 : isPanel ? .82 : .68)
-  const dy = direction * (isSkill ? (outer ? 22 : 42) : isPanel ? 22 : 9) * (compact ? .5 : 1)
-  const rotate = side * direction * (isSkill ? (outer ? 3.4 : -2.5) : isPanel ? 1.2 : 0)
-  const transform = (x: number, y: number, r: number, s: number) =>
-    'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + r + 'deg) scale(' + s + ')'
-  const delay = isSkill ? (compact ? i % 2 * 62 : [0, 96, 146, 50][column]) : isPanel ? 72 : 0
-  const duration = (isSkill ? 810 : isPanel ? 915 : 835) * (compact ? .86 : 1)
-  const animation = card.animate([
-    { opacity: 0, transform: transform(dx, dy, rotate, isPanel ? .95 : isSkill ? .966 : 1), easing: 'cubic-bezier(.28,.46,.35,.99)' },
-    { opacity: 1, transform: transform(dx*.102, dy*.12, rotate*-.08, .997), offset: .52, easing: 'cubic-bezier(.15,.62,.27,1)' },
-    { opacity: 1, transform: 'none' },
-  ], { duration, delay, fill: 'backwards' })
-  playing.set(card, animation)
-  const remove = () => { if (playing.get(card) === animation) playing.delete(card) }
-  animation.onfinish = remove
-  animation.oncancel = remove
+function finishAll() {
+  for (const card of running.keys()) finish(card)
 }
-
-function update(animate: boolean) {
-  const y = scrollY
-  const direction = y >= previous ? 1 : -1
-  const height = innerHeight
-  const header = document.querySelector('.site-header')?.clientHeight ?? 0
-  const start: HTMLElement[] = []
-  const end: HTMLElement[] = []
+if (cards.length && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      const card = entry.target as HTMLElement
+      observer.unobserve(card)
+      if (motion.matches || document.hidden || card.contains(document.activeElement)) continue
+      const top = entry.boundingClientRect.top
+      if (top < innerHeight * .62) continue
+      card.classList.add('arriving')
+      running.set(card, window.setTimeout(() => finish(card), 1140))
+    }
+  }, { rootMargin: '0px 0px 18px' })
   for (const card of cards) {
-    let top = -y
-    for (let box: HTMLElement | null = card; box; box = box.offsetParent as HTMLElement | null) {
-      top += box.offsetTop + (box.offsetParent?.clientTop || 0)
-    }
-    const bottom = top + card.offsetHeight
-    if (top > height + 40 || bottom < -40) {
-      entered.delete(card)
-      if (playing.has(card)) end.push(card)
-    } else if (top < height && bottom > header && !entered.has(card)) {
-      entered.add(card)
-      // A jump directly to a control should keep its hit area stationary.
-      if (animate && Math.abs(y - previous) < height * .55 && y !== previous) start.push(card)
-    }
+    if (card.getBoundingClientRect().top >= innerHeight) observer.observe(card)
   }
-  previous = y
-  for (const card of end) stop(card)
-  for (const card of start) entrance(card, direction)
-}
-
-function reset() {
-  cancelAnimationFrame(frame)
-  frame = 0
-  held = undefined
-  for (const card of cards) stop(card)
-  entered.clear()
-  update(false)
-}
-
-if (cards.length && typeof Element.prototype.animate === 'function') {
-  reset()
-  window.addEventListener('scroll', () => {
-    if (!frame && !printing && !media.matches && !document.hidden) {
-      frame = requestAnimationFrame(() => { frame = 0; update(true) })
-    }
-  }, { passive: true })
-  // Freeze a moving target for the entire press. Snapping it to the end
-  // on pointer focus would move it out from under the user's finger.
-  function release() {
-    if (held?.playState === 'paused') held.play()
-    held = undefined
+  function settle(event: Event) {
+    const card = (event.target as Element).closest<HTMLElement>('[data-entrance]')
+    if (card) { observer.unobserve(card); finish(card) }
   }
-  document.addEventListener('pointerdown', event => {
-    if (!event.isPrimary) return
-    release()
-    const card = (event.target as Element).closest<HTMLElement>('[data-slide]')
-    if (!card) return
-    entered.add(card)
-    held = playing.get(card)
-    held?.pause()
-  }, { passive: true, capture: true })
-  window.addEventListener('pointerup', release, true)
-  window.addEventListener('pointercancel', release, true)
-  window.addEventListener('blur', release)
-  document.addEventListener('focusin', event => {
-    const target = event.target as Element
-    if (!target.matches(':focus-visible')) return
-    const card = target.closest<HTMLElement>('[data-slide]')
-    if (card) { entered.add(card); stop(card) }
-  })
-  // A disclosure or a breakpoint change can move cards without scrolling.
-  document.addEventListener('toggle', () => update(false), true)
-  let width = innerWidth
-  window.addEventListener('resize', () => {
-    if (width !== innerWidth) { width = innerWidth; reset() }
-  })
-  window.addEventListener('beforeprint', () => { printing = true; reset() })
-  window.addEventListener('afterprint', () => { printing = false; reset() })
-  media.addEventListener('change', reset)
-  document.addEventListener('visibilitychange', reset)
-  window.addEventListener('pagehide', reset)
-  window.addEventListener('pageshow', reset)
+  document.addEventListener('focusin', settle)
+  document.addEventListener('pointerdown', settle, { capture: true, passive: true })
+  motion.addEventListener('change', finishAll)
+  window.addEventListener('beforeprint', finishAll)
+  window.addEventListener('pagehide', finishAll)
+  document.addEventListener('visibilitychange', finishAll)
 }
 </script>

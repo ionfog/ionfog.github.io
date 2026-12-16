@@ -9,20 +9,20 @@ const posts = Object.entries(projects)
   <main id="main">
     <section class="hero home-hero container" aria-labelledby="home-heading">
       <div class="hero-content">
-        <div class="hero-kicker" data-reveal><span class="status-mark"></span><span>IT OPERATIONS</span><span class="kicker-divider">/</span><span>PROJECT PORTFOLIO</span></div>
-        <h1 class="home-name" id="home-heading" data-reveal data-kinetic>Ionfog<span>.</span></h1>
-        <p class="home-intro" data-reveal>IT 运维实践，<br/>让恢复有据可查。</p>
-        <p class="home-description" data-reveal>我是剡尧。这里记录容器服务排障、<br/>故障演练与 UPS 监控验证。</p>
-        <div class="hero-actions" data-reveal><a class="button button-primary" href="/resume/" data-magnetic><span>个人简历</span><Icon name="arrow" size={17}/></a><a class="button button-secondary" href="#notes" data-magnetic><span>查看工作成果</span><Icon name="down" size={16}/></a></div>
+        <div class="hero-kicker"><span class="status-mark"></span><span>IT OPERATIONS</span><span class="kicker-divider">/</span><span>PROJECT PORTFOLIO</span></div>
+        <h1 class="home-name" id="home-heading" data-kinetic>Ionfog<span>.</span></h1>
+        <p class="home-intro">IT 运维实践，<br/>让恢复有据可查。</p>
+        <p class="home-description">我是剡尧。这里记录容器服务排障、<br/>故障演练与 UPS 监控验证。</p>
+        <div class="hero-actions"><a class="button button-primary" href="/resume/"><span>个人简历</span><Icon name="arrow" size={17}/></a><a class="button button-secondary" href="#notes"><span>查看工作成果</span><Icon name="down" size={16}/></a></div>
       </div>
       <div class="hero-art"><ParticleSculpture/></div>
-      <div class="hero-bottom"><span lang="en">Small details.<br/><strong>Clearer systems.</strong></span><span class="hero-bottom-center">IONFOG / 离子雾</span><a href="#notes" data-magnetic>向下探索<Icon name="down" size={14}/></a></div>
+      <div class="hero-bottom"><span lang="en">Small details.<br/><strong>Clearer systems.</strong></span><span class="hero-bottom-center">IONFOG / 离子雾</span><a href="#notes">向下探索<Icon name="down" size={14}/></a></div>
     </section>
 
     <section class="section container home-work" id="notes" aria-labelledby="notes-heading">
-      <div class="section-title-row" data-reveal><div><p class="eyebrow"><span>01</span> / SELECTED WORK</p><h2 id="notes-heading" data-kinetic>工作成果<span class="title-dot">.</span></h2></div></div>
+      <div class="section-title-row"><div><p class="eyebrow"><span>01</span> / SELECTED WORK</p><h2 id="notes-heading" data-kinetic>工作成果<span class="title-dot">.</span></h2></div></div>
       <div class="case-list">
-        {posts.map(([slug, {frontmatter: f}], i) => <a class="case-row invert-surface" data-invert data-slide={i % 2 === 0 ? 'row-left' : 'row-right'} href={'/' + slug + '/'}>
+        {posts.map(([slug, {frontmatter: f}], i) => <a class="case-row invert-surface" data-invert data-entrance href={'/' + slug + '/'}>
           <span class="case-number">{String(i + 1).padStart(2, '0')}</span>
           <div class="case-preview" aria-hidden="true">{slug === 'service' ? <div class="server-preview"><span></span><span></span><span></span><i></i></div> : slug === 'ups' ? <svg viewBox="0 0 200 100" fill="none"><path d="M0 50H31l9-19 13 37 17-52 18 68 22-65 20 50 16-31 12 12H200" stroke="currentColor" stroke-width="1.5"/><circle cx="158" cy="50" r="4" fill="currentColor"/></svg> : <Icon name="document" size={32}/>}</div>
           <div class="case-summary"><div><time>{f.date.replaceAll('-', '.')}</time><span>{f.tag}</span></div><h3>{f.title}</h3><p>{slug === 'service' ? '现场分层排查 · 依赖中断演练 · 恢复验收' : slug === 'ups' ? '采样完整性 · 状态判断 · 边界条件测试' : f.summary}</p></div>
@@ -31,6 +31,6 @@ const posts = Object.entries(projects)
       </div>
     </section>
 
-    <section class="home-resume-callout container" data-slide="right"><div><p class="eyebrow">ABOUT THE PERSON</p><h2>剡尧<span>/ yanyao</span></h2><p>从具体的运维实践，了解我的技术能力。</p></div><a class="button button-primary" href="/resume/" data-magnetic><span>阅读个人简历</span><Icon name="arrow" size={19}/></a></section>
+    <section class="home-resume-callout container" data-entrance><div><p class="eyebrow">ABOUT THE PERSON</p><h2>剡尧<span>/ yanyao</span></h2><p>从具体的运维实践，了解我的技术能力。</p></div><a class="button button-primary" href="/resume/"><span>阅读个人简历</span><Icon name="arrow" size={19}/></a></section>
   </main>
 </Layout>

@@ -1,11 +1,49 @@
 document.querySelector('[data-print]')?.addEventListener('click', () => window.print())
 
+const animations = new WeakMap<HTMLElement, Animation[]>()
 function updatePanel(panel: HTMLElement) {
-  if (document.documentElement.dataset.motion !== 'on') return
-  panel.classList.remove('is-updating')
-  void panel.offsetWidth
-  panel.classList.add('is-updating')
+  if (document.documentElement.dataset.motion !== 'on' || !panel.animate) return
+  for (const a of animations.get(panel) ?? []) a.cancel()
+  const actions: Animation[] = []
+  const play = (selector: string, keys: Keyframe[], duration: number, delay = 0) => {
+    panel.querySelectorAll(selector).forEach((element, i) => {
+      actions.push(element.animate(keys, {
+        duration, delay: delay + i * 68, easing: 'cubic-bezier(.22,.7,.25,1)', fill: 'backwards',
+      }))
+    })
+  }
+  if (panel.dataset.demo === 'service') {
+    play('.dependency-line > i', [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 380)
+    play('.dependency-line > b', [{ scale: '.65' }, { scale: '1.25', offset: .55 }, { scale: '1' }], 420, 85)
+    play('.http-status', [{ transform: 'translateY(5px)', opacity: .56 }, { transform: 'none', opacity: 1 }], 330, 110)
+  } else {
+    play('[data-signal]', [{ strokeDasharray: '1', strokeDashoffset: '1' }, { strokeDasharray: '1', strokeDashoffset: '0' }], 625)
+    play('.telemetry-chart circle', [{ transform: 'scale(.45)' }, { transform: 'scale(1.28)', offset: .58 }, { transform: 'scale(1)' }], 400, 90)
+    play('[data-ups-status]', [{ opacity: .48 }, { opacity: 1 }], 300)
+  }
+  animations.set(panel, actions)
 }
+const demos = document.querySelectorAll<HTMLElement>('[data-demo]')
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const panel = entry.target as HTMLElement
+      if (!entry.isIntersecting || entry.intersectionRatio < .15) continue
+      observer.unobserve(panel)
+      if (entry.boundingClientRect.top > 0 && !panel.contains(document.activeElement)) updatePanel(panel)
+    }
+  }, { threshold: .15 })
+  demos.forEach(panel => observer.observe(panel))
+}
+function stopDemos() {
+  demos.forEach(panel => {
+    for (const animation of animations.get(panel) ?? []) animation.cancel()
+    animations.delete(panel)
+  })
+}
+document.addEventListener('ionfog:motion', stopDemos)
+window.addEventListener('pagehide', stopDemos)
+window.addEventListener('beforeprint', stopDemos)
 const serviceDemo = document.querySelector<HTMLElement>('[data-demo="service"]')
 if (serviceDemo) {
   const buttons = serviceDemo.querySelectorAll<HTMLButtonElement>('[data-phase]')
@@ -17,7 +55,6 @@ if (serviceDemo) {
   buttons.forEach((button) => {
     button.addEventListener('click', () => {
       if (button.getAttribute('aria-pressed') === 'true') return
-      updatePanel(serviceDemo)
       const phase = button.dataset.phase ?? 'normal'
       const interrupted = phase === 'interrupted'
       buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)))
@@ -32,6 +69,7 @@ if (serviceDemo) {
       if (symbol) symbol.textContent = interrupted ? '×' : '✓'
       const announcement = serviceDemo.querySelector('[data-phase-announcement]')
       if (announcement) announcement.textContent = announcements[phase]
+      updatePanel(serviceDemo)
     })
   })
 }
@@ -42,7 +80,6 @@ if (upsDemo) {
   buttons.forEach((button) => {
     button.addEventListener('click', () => {
       if (button.getAttribute('aria-pressed') === 'true') return
-      updatePanel(upsDemo)
       const missing = button.dataset.scenario === 'missing'
       upsDemo.dataset.scenario = missing ? 'missing' : 'complete'
       buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)))
@@ -51,32 +88,44 @@ if (upsDemo) {
         '[data-middle-label]': missing ? '采样缺失' : '电池供电',
         '[data-ups-status]': missing ? '保持观察' : '人工复核',
         '[data-result-mark]': missing ? '…' : '↗',
-        '[data-ups-explanation]': missing
-          ? '不将无数据时段计入连续供电时间。'
-          : '第 0、30、60 秒均有电池供电样本，进入人工复核。',
       }
       Object.entries(updates).forEach(([selector, text]) => {
         const element = upsDemo.querySelector(selector)
         if (element) element.textContent = text
       })
+      updatePanel(upsDemo)
     })
   })
 }
 
-const navigationLinks = [...document.querySelectorAll<HTMLAnchorElement>('.main-nav a')]
-const sections = [...document.querySelectorAll<HTMLElement>('main > section[id]')]
-if ('IntersectionObserver' in window) {
-  const visible = new Set<string>()
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) visible.add(entry.target.id)
-      else visible.delete(entry.target.id)
-    })
-    const active = sections.find((section) => visible.has(section.id))?.id
-    navigationLinks.forEach((link) => {
-      if (link.hash === `#${active}`) link.setAttribute('aria-current', 'location')
-      else link.removeAttribute('aria-current')
-    })
-  }, { rootMargin: '-15% 0px -55% 0px', threshold: 0 })
-  sections.forEach((section) => observer.observe(section))
+// The section at the reading line owns the header indicator, including on
+// short landscape screens where two or more sections share the viewport.
+const header = document.querySelector<HTMLElement>('.site-header')
+const sections = Array.from(document.querySelectorAll<HTMLAnchorElement>('.main-nav a[href^="#"]'))
+  .map(link => ({ link, section: document.getElementById(link.hash.slice(1)) }))
+let active: HTMLAnchorElement | undefined
+let navFrame = 0
+
+function updateNavigation() {
+  navFrame = 0
+  const readingLine = (header?.offsetHeight ?? 0) + Math.min(160, Math.max(56, innerHeight * .21))
+  let next = sections[0]?.link
+  for (const { link, section } of sections) {
+    if (!section) continue
+    const heading = section.querySelector('.section-title-row') ?? section
+    if (heading.getBoundingClientRect().top <= readingLine + 4) next = link
+  }
+  if (next === active) return
+  active?.removeAttribute('aria-current')
+  active = next
+  active?.setAttribute('aria-current', 'location')
 }
+function scheduleNavigation() {
+  if (!navFrame) navFrame = requestAnimationFrame(updateNavigation)
+}
+updateNavigation()
+for (const type of ['scroll', 'pageshow', 'resize', 'hashchange']) {
+  window.addEventListener(type, scheduleNavigation, { passive: true })
+}
+document.fonts.ready.then(scheduleNavigation)
+document.addEventListener('toggle', scheduleNavigation, true)

@@ -24,7 +24,7 @@ function contact(ctx: CanvasRenderingContext2D, p: Pulse, size: number, compact:
   const strength = Math.min(1, p.force)
   const scale = size * (.72 + .28 * p.force)
   const radius = 7 + scale * (1 - (1 - t) ** 2.6)
-  const fade = (1 - t) ** 1.56 * rise * (.4 + .6 * strength)
+  const fade = (1 - t) ** 1.56 * rise * (.12 + .88 * strength)
   const twist = p.phase + .26 * Math.sin(t * 3.2)
   const points = compact ? 104 : 156
   const layers = compact ? 17 : 25
@@ -82,8 +82,9 @@ function contact(ctx: CanvasRenderingContext2D, p: Pulse, size: number, compact:
   if (t < .28) {
     ctx.globalAlpha = .58 * strength * rise * (1 - t / .28) ** 2
     ctx.beginPath()
-    ctx.arc(0, 0, 3 + 15 * (1 - (1 - t / .28) ** 3), 0, TAU)
-    ctx.fill()
+    ctx.arc(0, 0, 2 + 7 * (1 - (1 - t / .28) ** 3), 0, TAU)
+    ctx.lineWidth = .9
+    ctx.stroke()
   }
   ctx.restore()
 }
@@ -197,7 +198,7 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
     })
     // Keep just the two latest waves. A click storm must not build a queue.
     if (pulses.length > 2) pulses.shift()
-    aim = Math.max(aim, .85)
+    aim = Math.max(aim, .85 * Math.min(force, 1))
     schedule()
   }
   function arrive() {
@@ -215,11 +216,11 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
     const span = short * (.16 + .08 * scroll)
     const offset = time * .56 + travel * 1.65
     const turns = .56 + .18 * bend
-    const density = reducedQuality ? .7 : 1
+    const density = reducedQuality ? .6 : .9
     const count = rows
     const steps = Math.round(columns * density)
     const strength = clamp(energy)
-    const scale = (coarse ? .95 : 1.04) * strength
+    const scale = (coarse ? .8 : .94) * strength
     const pointer = pressure * (1 - .46 * scroll)
     const pulseCount = pulses.length
     const phaseY = Math.sin(travel * .64) * .088
@@ -303,7 +304,7 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
     frame = 0
     if (!canvas || !ctx || !running || lost || document.hidden) return
     const elapsed = previous ? (now - previous) / 1000 : .016
-    if (elapsed < (reducedQuality ? .022 : .013)) { schedule(); return }
+    if (elapsed < .013) { schedule(); return }
     // Keep strand positions stable, reducing path samples on slower frames.
     slowFrames = clamp(slowFrames + (elapsed > .028 ? 1 : -.33), 0, 8)
     if (slowFrames > 6) reducedQuality = true
@@ -313,7 +314,7 @@ export function mountFlow(canvas: HTMLCanvasElement | null) {
     time += dt
     const yDelta = clamp(distance, -h * .35, h * .35)
     distance = 0
-    const raw = Math.tanh(yDelta / (dt * Math.max(840, h * 1.65)))
+    const raw = Math.tanh(yDelta / (dt * Math.max(1000, h * 1.85)))
     speed += (raw - speed) * follow(dt, raw === 0 ? 11 : 23)
     wheel += (speed - wheel) * follow(dt, speed * wheel < 0 ? 22 : 12)
     travel += wheel * dt * 2.3

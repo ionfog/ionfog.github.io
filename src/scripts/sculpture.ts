@@ -175,7 +175,8 @@ function mountSculpture(stage: HTMLElement) {
   let velocity = 0, inertia = 0, lastScrollY = window.scrollY, impulse = 0
   let px = 0, py = 0, tx = 0, ty = 0, hover = 0, hoverGoal = 0
   let drag = false, travel = 0, lastX = 0, lastY = 0
-  let visible = true, dirty = true, paused = document.documentElement.dataset.motion === 'off'
+  let heldPointer = -1, movedAt = 0
+  let visible = true, dirty = true, paused = matchMedia('(prefers-reduced-motion: reduce)').matches
   let requested = 0, burst = 0, burstVelocity = 0, transitionTime = -10
   let lastBurst = -1000, swap = 0
   let weights = [1,0,0], previous = [...weights]
@@ -364,14 +365,21 @@ function mountSculpture(stage: HTMLElement) {
     tx = ((event.clientX - rect.left) / rect.width * 2 - 1) / sx
     ty = (1 - (event.clientY - rect.top) / rect.height * 2) / sy
   }
-  canvas.addEventListener('pointerenter', (e) => { locate(e); hoverGoal = 1 })
+  canvas.addEventListener('pointerenter', e => {
+    if (e.isPrimary && !paused && !drag) { locate(e); hoverGoal = 1 }
+  })
   canvas.addEventListener('pointermove', (e) => {
+    if (!e.isPrimary || paused || (drag && e.pointerId !== heldPointer)) return
     locate(e)
+    hoverGoal = 1
     if (drag && !paused) {
       const dx = e.clientX - lastX, dy = e.clientY - lastY
       travel += Math.abs(dx) + Math.abs(dy)
-      velocity = dx * .17
-      inertia = dy * .13
+      const elapsed = Math.max(8, e.timeStamp - movedAt)
+      const limit = (value: number) => Math.max(-3.4, Math.min(3.4, value))
+      velocity = limit(dx * 2.8 / elapsed)
+      inertia = limit(dy * 2.2 / elapsed)
+      movedAt = e.timeStamp
       yawGoal += dx * .011
       pitchGoal += dy * .01
       lastX = e.clientX
@@ -380,25 +388,35 @@ function mountSculpture(stage: HTMLElement) {
   })
   canvas.addEventListener('pointerdown', (e) => {
     if (paused || !e.isPrimary || e.button !== 0 || drag) return
+    heldPointer = e.pointerId
     drag = true
+    movedAt = e.timeStamp
+    velocity = inertia = 0
     lastX = e.clientX
     lastY = e.clientY
     travel = 0
     locate(e)
     hoverGoal = 1
-    canvas.setPointerCapture(e.pointerId)
+    try { canvas.setPointerCapture(e.pointerId) }
+    catch { stopDrag(); return }
     canvas.classList.add('is-dragging')
   })
   function stopDrag() {
+    const pointer = heldPointer
+    heldPointer = -1
     drag = false
+    if (pointer >= 0 && canvas!.hasPointerCapture(pointer)) canvas!.releasePointerCapture(pointer)
     hoverGoal = 0
     canvas!.classList.remove('is-dragging')
   }
   function endDrag(e: PointerEvent) {
-    if (!drag) return
+    if (!drag || e.pointerId !== heldPointer) return
+    const up = e.type === 'pointerup'
+    const inside = up && document.elementFromPoint(e.clientX, e.clientY) === canvas
+    if (!up || e.timeStamp - movedAt > 72) velocity = inertia = 0
     stopDrag()
-    if (e.pointerType === 'mouse') hoverGoal = 1
-    if (e.type === 'pointerup' && travel < 7) scatter(e)
+    if (inside && e.pointerType === 'mouse') hoverGoal = 1
+    if (inside && travel < 7) scatter(e)
   }
   canvas.addEventListener('pointerup', endDrag)
   canvas.addEventListener('pointercancel', endDrag)
@@ -429,7 +447,7 @@ function mountSculpture(stage: HTMLElement) {
     last = frameId = velocity = inertia = impulse = 0
     burst = burstVelocity = swap = 0
   }
-  window.addEventListener('blur', stopDrag)
+  window.addEventListener('blur', () => { velocity = inertia = 0; stopDrag() })
   window.addEventListener('pagehide', suspend)
   window.addEventListener('pageshow', e => { if (e.persisted) resize() })
   document.addEventListener('visibilitychange', () => {
@@ -454,7 +472,7 @@ function mountSculpture(stage: HTMLElement) {
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
     if (visible) { dirty = true; request() }
-    else { cancelAnimationFrame(frameId); frameId = 0 }
+    else suspend()
   }, { rootMargin: '40px 0px' }).observe(stage)
   resize()
 }

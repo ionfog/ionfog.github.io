@@ -4,14 +4,14 @@ const { isResume = false } = Astro.props
 ---
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="/" data-magnetic aria-label="Ionfog 作品站首页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Ionfog<span class="brand-dot">.</span></span></a>
+    <a class="brand" href="/" aria-label="Ionfog 作品站首页"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Ionfog<span class="brand-dot">.</span></span></a>
     <nav class="main-nav" aria-label="主导航">
-      <a href={isResume ? '#about' : '/resume/'} data-magnetic>{isResume ? '简介' : '个人简历'}<span class="nav-marker"></span></a>
-      <a href={isResume ? '#skills' : '/resume/#skills'} data-magnetic>技术能力<span class="nav-marker"></span></a>
-      <a href={isResume ? '#projects' : '/#notes'} data-magnetic>代表项目<span class="nav-marker"></span></a>
+      <a href={isResume ? '#about' : '/resume/'}>{isResume ? '简介' : '个人简历'}<span class="nav-marker"></span></a>
+      <a href={isResume ? '#skills' : '/resume/#skills'}>技术能力<span class="nav-marker"></span></a>
+      <a href={isResume ? '#projects' : '/#notes'}>代表项目<span class="nav-marker"></span></a>
     </nav>
     <div class="header-actions">
-      <a class="header-github" href="https://github.com/ionfog" target="_blank" rel="noopener noreferrer" data-magnetic>GitHub<Icon name="arrow" size={14}/><span class="sr-only">个人主页，在新标签页打开</span></a>
+      <a class="header-github" href="https://github.com/ionfog" target="_blank" rel="noopener noreferrer">GitHub<Icon name="arrow" size={14}/><span class="sr-only">个人主页，在新标签页打开</span></a>
     </div>
   </div>
 </header>

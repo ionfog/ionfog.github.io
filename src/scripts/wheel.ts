@@ -28,12 +28,12 @@ export function mountWheel() {
     const gap = position - requested
     // Solve the spring for the elapsed time so high refresh rates and dropped
     // frames travel exactly the same distance without overshoot.
-    const omega = 25
+    const omega = 32
     const decay = Math.exp(-omega * dt)
     const slope = velocity + omega * gap
     const nextGap = (gap + slope * dt) * decay
     velocity = (velocity - omega * slope * dt) * decay
-    const done = Math.abs(nextGap) < .42 || nextGap * gap <= 0
+    const done = Math.abs(nextGap) < .5 || nextGap * gap <= 0
     position = done ? requested : requested + nextGap
     window.scrollTo({ top: position, behavior: 'instant' })
     written = scrollY
@@ -67,8 +67,8 @@ export function mountWheel() {
       cancel()
       written = requested = position = scrollY
       previousTime = now - 8
-      limit = Math.max(0, document.documentElement.scrollHeight - innerHeight)
     }
+    limit = Math.max(0, document.documentElement.scrollHeight - innerHeight)
     requested = Math.max(0, Math.min(limit, requested + delta))
     if (requested === position) { cancel(); return }
     e.preventDefault()
@@ -79,6 +79,7 @@ export function mountWheel() {
     window.addEventListener(event, cancel, { capture: true, passive: true })
   }
   document.addEventListener('visibilitychange', cancel)
+  document.addEventListener('toggle', cancel, true)
   return (on: boolean) => {
     if (active === on) return
     active = on

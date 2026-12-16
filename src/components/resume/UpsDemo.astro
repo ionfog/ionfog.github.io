@@ -25,7 +25,10 @@ import Icon from './Icon.astro'
   <div class="replay-result" aria-live="polite" aria-atomic="true">
     <div><span class="result-caption">第 60 秒的程序判断</span><strong data-ups-status>保持观察</strong></div>
     <span class="result-mark" data-result-mark aria-hidden="true">…</span>
-    <p data-ups-explanation>不将无数据时段计入连续供电时间。</p>
+    <p data-ups-explanation>
+      <span class="missing-explanation">不将无数据时段计入连续供电时间。</span>
+      <span class="complete-explanation">第 0、30、60 秒均有电池供电样本，进入人工复核。</span>
+    </p>
   </div>
   <p class="demo-note"><Icon name="info" size={14}/><span>仅为离线回放，不连接设备、不执行关机。</span></p>
   <noscript><p class="demo-note">启用 JavaScript 可切换采样，当前展示中间缺样场景。</p></noscript>

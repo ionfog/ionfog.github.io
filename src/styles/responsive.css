@@ -53,7 +53,7 @@
   .particle-canvas-wrap { height: 385px; }
   .particle-stage-top { font-size: 10px; }
   .particle-help { font-size: 10px; gap: 4px; }
-  .shape-switcher > button { width: 30px; font-size: 11px; }
+  .shape-switcher > button { width: 36px; font-size: 11px; }
   .scatter-button > span { font-size: 10px; right: 45px; }
   .hero-bottom { min-height: 74px; }
   .hero-bottom-center { font-size: 10px; }
@@ -120,7 +120,7 @@
   .name-latin { padding-bottom: 20px; gap: 6px; }
   .name-latin > span { font-size: 16px; }
   .name-latin > small { font-size: 10px; }
-  .hero-role { font-size: 13px; white-space: nowrap; }
+  .hero-role { font-size: 13px; text-wrap: balance; }
   .hero-role > span { margin-inline: 9px; }
   .hero-summary { margin-top: 21px; max-width: 430px; font-size: 14px; line-height: 1.95; }
   .hero-actions { margin-top: 26px; gap: 11px; }
@@ -132,8 +132,8 @@
   .particle-canvas-wrap { height: 337px; background-size: 20px 20px; }
   .particle-stage-bottom { margin-inline: 0; padding-top: 7px; min-height: 53px; }
   .particle-help { font-size: 10px; gap: 6px; }
-  .shape-switcher > button { width: 38px; font-size: 10px; }
-  .scatter-button { right: 3px; bottom: 10px; width: 37px; height: 37px; }
+  .shape-switcher > button { width: 42px; height: 44px; font-size: 11px; }
+  .scatter-button { right: 3px; bottom: 10px; width: 44px; height: 44px; }
   .scatter-button > span { right: 47px; font-size: 10px; }
   .hero-bottom { min-height: 73px; font-size: 11px; width: 100%; }
   .hero-bottom-center { display: none; }
@@ -169,13 +169,13 @@
   .project-demo { padding: 23px 17px 20px; }
   .demo-topline .eyebrow { font-size: 10px; }
   .demo-kind { font-size: 10px; }
-  .project-demo h4 { font-size: 17px; margin-top: 23px; }
-  .demo-description { font-size: 10px; }
+  .project-demo h4 { font-size: 18px; margin-top: 23px; }
+  .demo-description { font-size: 12px; }
   .segmented { margin-top: 20px; }
   .segmented > button { font-size: 12px; padding-inline: 3px; }
   .dependency-path { padding: 25px 17px; gap: 13px; }
   .check-row { padding-block: 13px; }
-  .check-row > div > span { font-size: 11px; }
+  .check-row > div > span { font-size: 12px; }
   .check-row small { font-size: 10px; }
   .check-row > div { gap: 6px; }
   .http-status { font-size: 10px; padding-inline: 6px; min-width: 73px; }
@@ -187,7 +187,7 @@
   .replay-result { padding: 17px; margin-top: 24px; }
   .result-caption { font-size: 10px; }
   .replay-result strong { font-size: 20px; }
-  .replay-result > p { font-size: 11px; }
+  .replay-result > p { font-size: 12px; }
   .closing { grid-template-columns: 1fr; gap: 28px; padding-block: 35px; margin-top: 55px; }
   .closing .eyebrow { font-size: 10px; }
   .closing h2 { font-size: 56px; }
@@ -229,6 +229,8 @@
 }
 @media (max-width:360px) {
   .container { width: calc(100% - 36px); }
+  .particle-help { font-size: 10px; gap: 3px; }
+  .shape-switcher > button { width: 38px; }
   .header-inner { gap: 12px; }
   .brand { font-size: 18px; gap: 8px; }
   .main-nav { gap: 12px; }
@@ -257,11 +259,22 @@
   .home-intro { font-size: 25px; }
   .case-summary h3 { font-size: 17px; }
 }
+@media (max-width: 330px) {
+  .header-inner { gap: 7px; }
+  .main-nav { gap: 9px; }
+  .hero-actions { gap: 6px; }
+  .particle-help > .drag-symbol { display: none; }
+  .hero-actions .button { padding-inline: 10px; gap: 7px; }
+  .check-row { gap: 6px; }
+  .check-row > div { gap: 3px; }
+  .dependency-path { padding-inline: 3px; }
+  .segmented > button { white-space: normal; }
+}
 @media (hover:none), (pointer:coarse) {
   .pointer-lens { display: none; }
   .button-secondary:not(.is-tapped) { color: var(--ink); }
   .skill-corner { opacity: .85; transform: none; }
-  .invert-surface:not(.is-tapped):not(:focus-visible)::after { clip-path: circle(0% at var(--mx,50%) var(--my,50%)); }
+  .skill-card:active, .case-row:active { background: #e9e9e7; }
   .button:not(.is-tapped):not(:focus-visible)::before { clip-path: circle(0% at var(--mx,50%) var(--my,50%)); }
 }
 @media (prefers-reduced-motion:reduce) {
