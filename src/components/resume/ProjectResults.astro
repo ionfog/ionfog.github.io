@@ -1,0 +1,10 @@
+---
+import type { Note } from '../../projects'
+interface Props { items: Note[] }
+const { items } = Astro.props
+---
+{items.length > 0 && (
+  <dl class="project-results" aria-label="项目成果">
+    {items.map(({label, text}) => <div><dt>{label}</dt><dd>{text}</dd></div>)}
+  </dl>
+)}

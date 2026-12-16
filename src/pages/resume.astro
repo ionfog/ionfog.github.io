@@ -3,25 +3,11 @@ import Layout from '../Layout.astro'
 import { frontmatter as resume } from '../content/resume.md'
 import Icon from '../components/resume/Icon.astro'
 import ParticleSculpture from '../components/ParticleSculpture.astro'
-import ServiceDemo from '../components/resume/ServiceDemo.astro'
-import UpsDemo from '../components/resume/UpsDemo.astro'
+import ProjectCard from '../components/resume/ProjectCard.astro'
+import { selected as projects, number } from '../projects'
 import PrintResume from '../components/resume/PrintResume.astro'
 
 interface Skill { id: string; project: string; title: string; icon: 'monitor' | 'box' | 'terminal' | 'document'; description: string }
-interface Project {
-  id?: string
-  label?: string
-  title: string
-  summary?: string
-  observations?: { label: string; text: string }[]
-  detailLabel?: string
-  tools?: string[]
-  scope?: string
-  href?: string
-}
-
-const number = (i: number) => String(i).padStart(2, '0')
-const projects: Project[] = resume.projects.filter((project: Project) => project.title?.trim())
 const namedProjects = new Map(projects.filter(p => p.id).map(p => [p.id, p.title]))
 const title = resume.name + ' · ' + resume.nameLatin + ' — IT 运维 / Ionfog'
 ---
@@ -33,7 +19,7 @@ const title = resume.name + ' · ' + resume.nameLatin + ' — IT 运维 / Ionfog
         <div class="name-lockup"><h1 id="name-heading" data-kinetic>{resume.name}</h1><div class="name-latin"><span>{resume.pinyin}</span><small>{resume.alias}</small></div></div>
         <p class="hero-role">{resume.position}<span>/</span>{resume.specialties.join(' · ')}</p>
         <p class="hero-summary">{resume.intro}</p>
-        <div class="hero-actions"><a class="button button-primary" href="#projects"><span>浏览代表项目</span><Icon name="arrow" size={17}/></a><button class="button button-secondary" type="button" data-print><Icon name="print" size={16}/><span>打印 / 存为 PDF</span></button></div>
+        <div class="hero-actions"><a class="button button-primary" href={projects.length ? '#projects' : '#skills'}><span>{projects.length ? '浏览代表项目' : '技术能力'}</span><Icon name="arrow" size={17}/></a><button class="button button-secondary" type="button" data-print><Icon name="print" size={16}/><span>打印 / 存为 PDF</span></button></div>
       </div>
       <div class="hero-art"><ParticleSculpture/></div>
       <div class="hero-bottom"><span lang="en">Hands-on operations.<br/><strong>Verifiable outcomes.</strong></span><span class="hero-bottom-center">实践 · 证据 · 验证</span><a href="#skills"><span>继续了解</span><Icon name="down" size={14}/></a></div>
@@ -44,66 +30,32 @@ const title = resume.name + ' · ' + resume.nameLatin + ' — IT 运维 / Ionfog
         <div><p class="eyebrow"><span>01</span> / CAPABILITIES</p><h2 id="skills-heading" data-kinetic>技术能力<span class="title-dot">.</span></h2></div>
       </div>
       <div class="skills-grid">
-        {resume.skills.map((skill: Skill, i: number) => (
-          <a class="skill-card invert-surface" href={'#project-' + skill.project} data-invert data-entrance>
+        {resume.skills.map((skill: Skill, i: number) => {
+          const href = namedProjects.has(skill.project) ? '#project-' + skill.project : undefined
+          const SkillElement = href ? 'a' : 'div'
+          return <SkillElement class="skill-card invert-surface" href={href} data-invert={!!href} data-entrance>
             <div class="skill-top"><Icon name={skill.icon} size={25}/><span>{number(i + 1)}</span></div>
             <h3>{skill.title}</h3>
             <p>{skill.description}</p>
-            <span class="skill-corner" aria-hidden="true"><Icon name="arrow" size={16}/></span>
-            <span class="sr-only">查看{namedProjects.get(skill.project)}</span>
-          </a>
-        ))}
+            {href && <><span class="skill-corner" aria-hidden="true"><Icon name="arrow" size={16}/></span>
+            <span class="sr-only">查看{namedProjects.get(skill.project)}</span></>}
+          </SkillElement>
+        })}
       </div>
     </section>
 
-    <section class="projects section container" id="projects" aria-labelledby="projects-heading">
+    {projects.length > 0 && <section class="projects section container" id="projects" aria-labelledby="projects-heading">
       <div class="section-title-row">
         <div><p class="eyebrow"><span>02</span> / SELECTED WORK</p><h2 id="projects-heading" data-kinetic>代表项目<span class="title-dot">.</span></h2></div>
         <span class="work-count"><strong>{number(projects.length)}</strong><span>项实践</span></span>
       </div>
       <div class="project-list">
-        {projects.map((project, i) => {
-          const key = project.id || 'entry-' + (i + 1)
-          const demo = key === 'service' || key === 'ups'
-          const mirrored = i % 2 !== 0
-          return (
-            <article class:list={['project-card', { mirrored, 'project-text-only': !demo }]} data-entrance id={'project-' + key} aria-labelledby={'title-' + key}>
-              <div class="project-details">
-                <div class="project-index"><span>{number(i + 1)}</span>{project.label && <span>{project.label}</span>}</div>
-                <h3 data-kinetic id={'title-' + key}>{project.title.split(/(?<=与)/).map((part: string) => <span class="project-title-part">{part}</span>)}</h3>
-                {project.summary && <p class="project-summary">{project.summary}</p>}
-                {!!project.tools?.length && (
-                  <div class="project-tools">{project.tools.map(tool => <span>{tool}</span>)}</div>
-                )}
-                {!!project.observations?.length && (
-                  <details class="project-record">
-                    <summary>{project.detailLabel || '项目记录'}<span aria-hidden="true"></span></summary>
-                    <dl class="project-observations">
-                      {project.observations.map(observation => (
-                        <div><dt>{observation.label}</dt><dd>{observation.text}</dd></div>
-                      ))}
-                    </dl>
-                  </details>
-                )}
-                {!demo && project.scope && <p class="project-boundary">{project.scope}</p>}
-                {project.href && (
-                  <a class="case-link" href={project.href}><span>阅读公开案例</span><Icon name="arrow" size={19}/></a>
-                )}
-              </div>
-              {demo && (
-                <div class="project-visual">
-                  {key === 'service' ? <ServiceDemo/> : <UpsDemo/>}
-                  {project.scope && <p class="project-boundary"><span>验证范围</span>{project.scope}</p>}
-                </div>
-              )}
-            </article>
-          )
-        })}
+        {projects.map((project, index) => <ProjectCard project={project} index={index}/>)}
       </div>
-    </section>
+    </section>}
 
     <section class="closing container" aria-labelledby="closing-heading">
-      <div class="closing-copy" data-entrance><p class="eyebrow">EXPLORE MORE</p><h2 id="closing-heading" data-kinetic>继续<span>探索</span><span class="title-dot">.</span></h2><p>在作品站阅读完整案例，或通过 GitHub 了解更多。</p></div>
+      <div class="closing-copy" data-entrance><p class="eyebrow">EXPLORE MORE</p><h2 id="closing-heading" data-kinetic>继续<span>探索</span><span class="title-dot">.</span></h2><p>在作品站查看项目，或通过 GitHub 了解更多。</p></div>
       <div class="closing-actions" data-entrance><a class="invert-surface" data-invert href={resume.github} target="_blank" rel="noopener noreferrer"><span>GitHub 主页</span><Icon name="arrow" size={25}/><span class="sr-only">，在新标签页打开</span></a><a class="invert-surface" data-invert href="/"><span>返回作品站</span><Icon name="arrow" size={25}/></a></div>
     </section>
   </main>

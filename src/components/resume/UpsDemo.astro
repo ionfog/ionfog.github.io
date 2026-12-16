@@ -4,28 +4,38 @@ import Icon from './Icon.astro'
 <div class="project-demo ups-demo" data-demo="ups" data-scenario="missing">
   <div class="demo-topline"><span class="eyebrow">TELEMETRY REPLAY</span><span class="demo-kind">交互示意</span></div>
   <h4>采样完整性与供电判断</h4>
-  <p class="demo-description">切换采样情况，查看第 60 秒的程序判断。</p>
+  <p class="demo-description">切换样本，拖动时间轴查看判断。</p>
   <div class="segmented" role="group" aria-label="选择 UPS 遥测采样场景">
     <button type="button" data-scenario="complete" aria-pressed="false">样本完整</button>
     <button type="button" data-scenario="missing" aria-pressed="true">中间缺样</button>
   </div>
   <div class="telemetry-chart" aria-hidden="true">
     <div class="chart-label"><span class="chart-legend-dot"></span>电池供电样本<span>离线时间轴</span></div>
-    <svg viewBox="0 0 360 108" fill="none">
+    <svg viewBox="0 0 360 108" fill="none" class="sample-chart">
       <g stroke="#777777" stroke-opacity=".12" stroke-dasharray="2 5"><path d="M22 22H338M22 48H338M22 74H338M22 22v59M180 22v59M338 22v59"/></g>
       <path data-signal pathLength="1" d="M22 48H77M283 48H338" stroke="#121212" stroke-width="1.5"/>
       <path class="missing-sample-guide" d="M77 48H283" stroke="#494949" stroke-opacity=".5" stroke-dasharray="3 5"/>
       <g stroke="#121212" fill="#ffffff" stroke-width="1.5"><circle cx="22" cy="48" r="5"/><circle cx="338" cy="48" r="5"/></g>
       <circle class="middle-sample" cx="180" cy="48" r="5" fill="#ffffff" stroke="#121212" stroke-width="1.5"/>
       <circle class="missing-sample" cx="180" cy="48" r="8" fill="#ffffff" stroke="#111111" stroke-dasharray="3 3"/>
+      <g data-sample-marker transform="translate(338 0)">
+        <path d="M0 14V78" stroke="currentColor" stroke-width=".9" stroke-dasharray="1.8 2.4"/>
+        <circle cx="0" cy="48" r="11" fill="none" stroke="currentColor" stroke-width=".8"/>
+        <circle cx="0" cy="48" r="3" fill="currentColor"/>
+      </g>
       <g fill="#606060" font-family="'Resume Latin',monospace" font-size="11"><text x="22" y="99" text-anchor="middle">0s</text><text x="180" y="99" text-anchor="middle">30s</text><text x="338" y="99" text-anchor="middle">60s</text></g>
     </svg>
     <div class="sample-labels"><span>电池供电</span><span data-middle-label>采样缺失</span><span>电池供电</span></div>
   </div>
+  <div class="scrubber">
+    <div class="scrubber-title"><label for="ups-scrub">回放时间</label><output for="ups-scrub" data-elapsed>60 s</output></div>
+    <input id="ups-scrub" type="range" min="0" max="60" step="1" value="60" data-time aria-valuetext="60 秒"/>
+  </div>
   <div class="replay-result" aria-live="polite" aria-atomic="true">
-    <div><span class="result-caption">第 60 秒的程序判断</span><strong data-ups-status>保持观察</strong></div>
+    <div><span class="result-caption" data-caption>第 60 秒的程序判断</span><strong data-ups-status>保持观察</strong></div>
     <span class="result-mark" data-result-mark aria-hidden="true">…</span>
     <p data-ups-explanation>
+      <span class="early-explanation">到达第 60 秒后，按样本完整性显示判断。</span>
       <span class="missing-explanation">不将无数据时段计入连续供电时间。</span>
       <span class="complete-explanation">第 0、30、60 秒均有电池供电样本，进入人工复核。</span>
     </p>

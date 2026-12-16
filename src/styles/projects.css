@@ -80,10 +80,10 @@
 .replay-result > p { flex-basis: 100%; font-size: 12px; line-height: 1.9; color: #555; text-wrap: pretty; }
 .replay-result { transition: background-color .3s, border-color .3s; }
 .replay-result::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--ink); transform: scaleY(0); transform-origin: bottom; transition: transform .38s cubic-bezier(.18,.74,.27,1); pointer-events: none; }
-.ups-demo[data-scenario='complete'] .replay-result { background: #e6e6e4; border-color: #999; }
-.ups-demo[data-scenario='complete'] .replay-result::after { transform: scaleY(1); }
-.ups-demo[data-scenario='complete'] .result-mark { color: #fff; background: var(--ink); border-color: var(--ink); transform: scale(1.04); }
-.ups-demo[data-scenario='complete'] .result-caption { color: #555; }
+.ups-demo[data-review] .replay-result { background: #e6e6e4; border-color: #999; }
+.ups-demo[data-review] .replay-result::after { transform: scaleY(1); }
+.ups-demo[data-review] .result-mark { color: #fff; background: var(--ink); border-color: var(--ink); transform: scale(1.04); }
+.ups-demo[data-review] .result-caption { color: #555; }
 .dependency-line > i { transform-origin: left; }
 .dependency-line.is-interrupted > i:last-child { transform-origin: right; }
 .dependency-line > b { display: inline-grid; place-items: center; width: 16px; height: 22px; }

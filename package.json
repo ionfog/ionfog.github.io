@@ -2,9 +2,11 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
+    "project": "node scripts/new-project.mjs",
+    "editor": "node scripts/export-editor.mjs",
     "build": "astro build",
     "preview": "astro preview",
-    "export": "npm run build && node scripts/export-local.mjs",
+    "export": "npm run build && node scripts/export-local.mjs && npm run editor",
     "check": "node scripts/check-static.mjs"
   },
   "dependencies": {

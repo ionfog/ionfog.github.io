@@ -181,6 +181,11 @@ function mountSculpture(stage: HTMLElement) {
   let lastBurst = -1000, swap = 0
   let weights = [1,0,0], previous = [...weights]
   let sx = 1, sy = 1, pointScale = 1
+  let scrollDepth = 0, depthTarget = 0
+  function sampleDepth() {
+    const bounds = stage.getBoundingClientRect()
+    depthTarget = Math.min(1, Math.max(0, (76 - bounds.top) / Math.max(1, bounds.height)))
+  }
   // Draw a subset of the same 3D points while WebGL is unavailable. The
   // original canvas stays in place as the input surface, even during a drag.
   let backup: HTMLCanvasElement | undefined
@@ -294,9 +299,10 @@ function mountSculpture(stage: HTMLElement) {
     const t = paused ? 1 : Math.min(1, Math.max(0, (clock - transitionTime) / 1.2))
     const b = t * t * (3 - 2*t)
     weights = previous.map((x, i) => x + ((i === requested ? 1 : 0) - x) * b)
-    const spin = -.30 + clock * .09 + Math.sin(clock * .46) * .035
-    const ax = pitch + Math.sin(clock * .27) * .17
-    const ay = yaw + Math.sin(clock * .22) * .36
+    scrollDepth = paused ? 0 : scrollDepth + (depthTarget - scrollDepth) * ease
+    const spin = -.30 + scrollDepth * .58 + clock * .09 + Math.sin(clock * .46) * .035
+    const ax = pitch + scrollDepth * .32 + Math.sin(clock * .27) * .17
+    const ay = yaw - scrollDepth * .42 + Math.sin(clock * .22) * .36
     swap = paused ? 0 : swap + (Math.sin(t * Math.PI) - swap) * (1 - Math.exp(-dt * 19))
     if (gl && uniforms) {
       gl.clear(gl.COLOR_BUFFER_BIT)
@@ -439,6 +445,7 @@ function mountSculpture(stage: HTMLElement) {
   addEventListener('scroll', () => {
     const distance = scrollY - lastScrollY
     lastScrollY = scrollY
+    if (visible && !paused) sampleDepth()
     if (visible && !paused) impulse = Math.max(-1.15, Math.min(1.15, impulse + distance * .0024))
   }, { passive: true })
   function suspend() {
@@ -471,7 +478,7 @@ function mountSculpture(stage: HTMLElement) {
   new ResizeObserver(resize).observe(wrap)
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
-    if (visible) { dirty = true; request() }
+    if (visible) { sampleDepth(); dirty = true; request() }
     else suspend()
   }, { rootMargin: '40px 0px' }).observe(stage)
   resize()

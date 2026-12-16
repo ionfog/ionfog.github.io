@@ -1,0 +1,55 @@
+---
+import { number, type Project } from '../../projects'
+interface Props { project: Project }
+const { project } = Astro.props
+const notes = project.observations
+---
+<div class="project-demo steps-demo" data-steps>
+  <div class="demo-topline"><span class="eyebrow">PROCESS</span><span class="step-count"><span data-current>01</span> / {number(notes.length)}</span></div>
+  <h4>{project.detailLabel || '项目记录'}</h4>
+  <div class="step-track" aria-hidden="true"><i></i></div>
+  <ol class="step-list">
+    {notes.map((note, i) => (
+      <li>
+        <button disabled type="button" data-step aria-expanded="true" aria-controls={'step-' + project.id + '-' + i}>
+          <span>{number(i+1)}</span>{note.label}<span class="step-toggle" aria-hidden="true"></span>
+        </button>
+        <p id={'step-' + project.id + '-' + i}>{note.text}</p>
+      </li>
+    ))}
+  </ol>
+</div>
+<script>
+for (const panel of document.querySelectorAll<HTMLElement>('[data-steps]')) {
+  const buttons = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-step]'))
+  const current = panel.querySelector<HTMLElement>('[data-current]')!
+  function show(i: number) {
+    buttons.forEach((button, j) => {
+      button.setAttribute('aria-expanded', String(i === j))
+      document.getElementById(button.getAttribute('aria-controls')!)!.hidden = i !== j
+    })
+    current.textContent = String(i + 1).padStart(2, '0')
+    panel.style.setProperty('--step-progress', String((i+1) / buttons.length))
+  }
+  buttons.forEach((button, i) => {
+    button.disabled = false
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-expanded') !== 'true') { show(i); return }
+      current.textContent = '—'
+      panel.style.setProperty('--step-progress','0')
+      button.setAttribute('aria-expanded', 'false')
+      document.getElementById(button.getAttribute('aria-controls')!)!.hidden = true
+    })
+    button.addEventListener('keydown', e => {
+      if (!['ArrowDown','ArrowUp','End','Home'].includes(e.key)) return
+      e.preventDefault()
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1
+        : (i + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length
+      show(next)
+      buttons[next].focus()
+    })
+  })
+  show(0)
+  panel.classList.add('enhanced')
+}
+</script>

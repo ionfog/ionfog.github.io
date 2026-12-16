@@ -1,4 +1,5 @@
 ---
+import { portfolio as projects, selected } from '../projects'
 import Icon from './resume/Icon.astro'
 const { isResume = false } = Astro.props
 ---
@@ -8,7 +9,7 @@ const { isResume = false } = Astro.props
     <nav class="main-nav" aria-label="主导航">
       <a href={isResume ? '#about' : '/resume/'}>{isResume ? '简介' : '个人简历'}<span class="nav-marker"></span></a>
       <a href={isResume ? '#skills' : '/resume/#skills'}>技术能力<span class="nav-marker"></span></a>
-      <a href={isResume ? '#projects' : '/#notes'}>代表项目<span class="nav-marker"></span></a>
+      {(isResume ? selected.length : projects.length) > 0 && <a href={isResume ? '#projects' : '/#notes'}>代表项目<span class="nav-marker"></span></a>}
     </nav>
     <div class="header-actions">
       <a class="header-github" href="https://github.com/ionfog" target="_blank" rel="noopener noreferrer">GitHub<Icon name="arrow" size={14}/><span class="sr-only">个人主页，在新标签页打开</span></a>

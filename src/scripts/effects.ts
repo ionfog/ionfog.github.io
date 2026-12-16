@@ -49,7 +49,7 @@ reduced.addEventListener('change', event => setMotion(!event.matches))
 document.addEventListener('pointermove', event => {
   if (!enabled || !event.isPrimary || !(event.target instanceof Element)) return
   const target = event.target
-  if (target.closest('.site-header, .segmented, .project-record summary, .shape-switcher') ||
+  if (target.closest('.site-header, .segmented, .scrubber, .playback, .step-list, .project-record summary, .shape-switcher') ||
       (event.buttons && !target.closest('[data-sculpture]') && window.getSelection()?.type === 'Range')) {
     hidePointer()
     return
@@ -58,7 +58,7 @@ document.addEventListener('pointermove', event => {
   if (event.pointerType === 'touch' && !target.closest('[data-sculpture]')) return
   flow.point(event.clientX, event.clientY, event.pointerType === 'touch')
   if (!finePointer.matches || event.pointerType !== 'mouse' || !lens) return
-  const next = target.closest<HTMLElement>('.invert-surface, .button')
+  const next = target.closest<HTMLElement>('.invert-surface[href], .button')
   if (next && next !== hovered && next.matches('.button')) position(next, event)
   setHovered(next)
   lens.style.transform = 'translate3d(' + event.clientX + 'px,' + event.clientY + 'px,0)'
@@ -81,7 +81,7 @@ document.addEventListener('visibilitychange', () => {
 document.addEventListener('click', event => {
   if (!enabled || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
   const target = event.target as Element
-  if (target.closest('[data-sculpture],[data-scatter],[data-print]')) return
+  if (target.closest('[data-sculpture],[data-scatter],[data-print],.scrubber,.playback,.step-list')) return
   const action = target.closest('button,a,summary')
   if (!action && !window.getSelection()?.isCollapsed) return
   if (target.closest('[data-shape][aria-pressed="true"]')) return
@@ -102,7 +102,7 @@ document.addEventListener('ionfog:burst', e => {
 })
 document.addEventListener('focusin', event => {
   const item = event.target as HTMLElement
-  if (enabled && item.matches(':focus-visible') && !item.closest('.segmented, .shape-switcher, summary, .site-header')) {
+  if (enabled && item.matches(':focus-visible') && !item.closest('.segmented, .scrubber, .playback, .step-list, .shape-switcher, summary, .site-header')) {
     const bounds = item.getBoundingClientRect()
     flow.point(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, false)
   }

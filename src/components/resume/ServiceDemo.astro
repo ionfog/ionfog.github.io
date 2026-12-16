@@ -4,11 +4,21 @@ import Icon from './Icon.astro'
 <div class="project-demo service-demo" data-demo="service">
   <div class="demo-topline"><span class="eyebrow">DEPENDENCY DRILL</span><span class="demo-kind">交互示意</span></div>
   <h4>三类健康检查</h4>
-  <p class="demo-description">切换阶段，查看基线、故障预期与恢复验收。</p>
+  <p class="demo-description">切换阶段，对照三类检查的响应。</p>
   <div class="segmented" role="group" aria-label="选择依赖故障演练阶段">
     <button type="button" data-phase="normal" aria-pressed="false">正常阶段</button>
     <button type="button" data-phase="interrupted" aria-pressed="true">依赖中断</button>
     <button type="button" data-phase="recovered" aria-pressed="false">恢复阶段</button>
+  </div>
+  <div class="playback">
+    <button type="button" class="play-control" data-play aria-label="播放三个演练阶段">
+      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">
+        <path class="play-icon" d="M4 2.4 13 8 4 13.6Z"/><path class="pause-icon" d="M5.5 3v10M10.5 3v10"/>
+      </svg>
+      <span data-play-label>连续演示</span>
+    </button>
+    <div class="phase-track" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span data-phase-counter aria-hidden="true">02 / 03</span>
   </div>
   <div class="dependency-path" aria-hidden="true">
     <span><Icon name="server" size={21}/><small>Web 应用</small></span>

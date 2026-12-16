@@ -3,6 +3,7 @@
 @import './portfolio.css';
 @import './effects.css';
 @import './responsive.css';
+@import './templates.css';
 @import './resume.css';
 
 @media print {

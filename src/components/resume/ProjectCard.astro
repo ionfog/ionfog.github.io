@@ -1,0 +1,40 @@
+---
+import Icon from './Icon.astro'
+import ProjectResults from './ProjectResults.astro'
+import ProjectSteps from './ProjectSteps.astro'
+import ServiceDemo from './ServiceDemo.astro'
+import UpsDemo from './UpsDemo.astro'
+import { number, type Project } from '../../projects'
+interface Props { project: Project; index: number }
+const { project, index } = Astro.props
+const { id, title, summary, observations, results, scope, tools, demo } = project
+const visual = demo !== 'none'
+---
+<article class:list={['project-card', { mirrored: visual && index % 2 !== 0, 'project-text-only': !visual }]}
+  data-entrance id={'project-' + id} aria-labelledby={'title-' + id}>
+  <div class="project-details">
+    <div class="project-index">
+      <span>{number(index + 1)}</span>
+      {(project.label || project.tag) && <span>{project.label || project.tag}</span>}
+      {project.date && <time datetime={project.date}>{project.date.replaceAll('-', '.')}</time>}
+    </div>
+    <h3 data-kinetic id={'title-' + id}>{title.split(/(?<=与)/).map(part => <span class="project-title-part">{part}</span>)}</h3>
+    <p class="project-summary">{summary}</p>
+    <ProjectResults items={results}/>
+    {tools.length > 0 && <div class="project-tools">{tools.map(tool => <span>{tool}</span>)}</div>}
+    {observations.length > 0 && demo !== 'steps' && (
+      <details class="project-record">
+        <summary>{project.detailLabel || '项目记录'}<span aria-hidden="true"></span></summary>
+        <dl class="project-observations">
+          {observations.map(item => <div><dt>{item.label}</dt><dd>{item.text}</dd></div>)}
+        </dl>
+      </details>
+    )}
+    {!visual && scope && <p class="project-boundary">{scope}</p>}
+    {project.href && <a class="case-link" href={project.href} aria-label={'阅读公开案例，' + title}><span>阅读公开案例</span><Icon name="arrow" size={19}/></a>}
+  </div>
+  {visual && <div class="project-visual">
+    {demo === 'service' ? <ServiceDemo/> : demo === 'ups' ? <UpsDemo/> : <ProjectSteps project={project}/>}
+    {scope && <p class="project-boundary"><span>验证范围</span>{scope}</p>}
+  </div>}
+</article>
