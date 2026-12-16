@@ -65,9 +65,10 @@ node scripts/preview-server.mjs
 
 ## 浏览器交互检查
 
-启动本地预览后，在已安装 Playwright 和 Chrome 的开发环境中运行以下命令。也可以把末尾的 chrome 改为 msedge。浏览器检查独立于静态构建和部署。
+启动本地预览后，在另一个终端运行以下命令。第一条命令仅为这次交互检查安装 Playwright，已有该依赖时可跳过。第二条命令使用本机的 Chrome，改用 Edge 时将末尾的 chrome 换为 msedge。
 
 ~~~powershell
+npm.cmd install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
 node scripts/check-experience.mjs http://127.0.0.1:4321 chrome
 ~~~
 
