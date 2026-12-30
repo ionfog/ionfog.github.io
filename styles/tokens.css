@@ -1,0 +1,46 @@
+/* ==========================================================================
+   IONFOG v4 — UNIFIED 3D Z-CORRIDOR DESIGN TOKENS
+   Atmospheric Deep Horizon · Architectural Chamfered Glass · Cohesive Type
+   ========================================================================== */
+
+:root {
+  --bg-void: #03050a;
+  --bg-horizon: #0b1324;
+
+  --glass-bg: rgba(5, 8, 15, 0.64);
+  --glass-bg-strong: rgba(5, 8, 16, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-warm: rgba(229, 207, 168, 0.34);
+  --glass-border-cool: rgba(124, 184, 240, 0.24);
+
+  --ink-primary: #f2f5fa;
+  --ink-secondary: #9fb0c7;
+  --ink-muted: #667790;
+
+  --accent-near: #e5cfa8;
+  --accent-near-soft: rgba(229, 207, 168, 0.12);
+  --accent-far: #7cb8f0;
+  --accent-far-soft: rgba(124, 184, 240, 0.12);
+
+  --font-display: "Space Grotesk", "Noto Sans SC", "Segoe UI", sans-serif;
+  --font-sans: "Noto Sans SC", "Space Grotesk", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+
+  --max-w: 1460px;
+  --gutter: clamp(18px, 3.6vw, 52px);
+  --topbar-h: 62px;
+
+  --radius-frame: 4px;
+  --radius-ctrl: 3px;
+
+  --ease-arch: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 160ms;
+  --dur-base: 280ms;
+
+  --z-webgl: 0;
+  --z-vignette: 1;
+  --z-stage: 10;
+  --z-hud: 40;
+  --z-modal: 80;
+  --z-toast: 100;
+}
