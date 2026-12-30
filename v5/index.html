@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IONFOG — 剡尧 / 65,000 粒子三维交互展厅</title>
+    <meta
+      name="description"
+      content="剡尧（Yan Yao / Ionfog）— 65,000 粒子实时 WebGL 交互展厅，聚焦 IT 基础设施、网络安全、自动化诊断与 AI 工程。"
+    />
+    <meta name="theme-color" content="#03050A" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2303050A'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%23E5CFA8' stroke-width='1.5'/%3E%3Crect x='11' y='11' width='10' height='10' fill='none' stroke='%237CB8F0' stroke-width='1.5'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/main.css" />
+  </head>
+  <body>
+    <!-- Persistent Full-Viewport 65,000-Particle GPU WebGL Stage -->
+    <canvas
+      id="ionStage"
+      class="ion-stage"
+      aria-label="实时三维 65,000 粒子互动雕塑画布"
+    ></canvas>
+    <div class="stage-vignette" aria-hidden="true"></div>
+
+    <!-- Fixed Architectural Top Viewfinder HUD -->
+    <header class="hud-topbar">
+      <div class="topbar-inner">
+        <a href="#stage-0" class="brand-lockup" data-jump-stage="0" aria-label="IONFOG 回到顶部">
+          <span class="brand-en">IONFOG</span>
+          <span class="brand-sep">//</span>
+          <span class="brand-zh">剡尧</span>
+        </a>
+
+        <nav class="stage-stepper" id="stageStepper" aria-label="三维构型导航"></nav>
+
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="hud-pill"
+            id="pulseBtn"
+            aria-label="发射三维球面冲击波 (Space)"
+          >
+            <span>PULSE</span>
+            <span class="pulse-hint" style="opacity:0.55;">· SPACE</span>
+          </button>
+          <button type="button" class="hud-link" id="topPrintBtn">CV / PDF</button>
+          <a
+            href="https://github.com/ionfog"
+            target="_blank"
+            rel="noreferrer"
+            class="hud-link"
+            data-hide-mobile="true"
+          >
+            GITHUB ↗
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Thin Right Scroll Progress Track -->
+    <div class="z-progress-bar" aria-hidden="true">
+      <div class="z-progress-fill" id="zProgressFill"></div>
+    </div>
+
+    <!-- Fixed Bottom Telemetry Rails -->
+    <div class="hud-rail hud-rail-left tabular" aria-hidden="true">
+      <span class="rail-warm" id="railStageName">00 · SINGULARITY</span>
+      <span>|</span>
+      <span id="railDepthPct">DEPTH 00%</span>
+    </div>
+    <div class="hud-rail hud-rail-right tabular" aria-hidden="true">
+      <span class="rail-cool">65,000 ION PARTICLES</span>
+      <span>|</span>
+      <span id="railClock">UTC+8 --:--:--</span>
+    </div>
+
+    <!-- Crisp Native Vertical Scroll Sections (ZERO CSS card blur!) -->
+    <main>
+      <!-- Stage 00: Hero -->
+      <section class="scroll-stage" id="stage-0" data-stage-index="0">
+        <div class="frame">
+          <div class="hero-inner">
+            <span class="hero-eyebrow meta" id="heroEyebrow"></span>
+            <h1 class="hero-title">
+              <span class="hero-title-en" id="heroTitleEn">Silent order</span>
+              <span class="hero-title-zh" id="heroTitleZh">于混沌中，构建确定性。</span>
+            </h1>
+            <p class="hero-lead" id="heroLead"></p>
+            <div class="hero-actions">
+              <button type="button" class="btn-arch-primary" data-jump-stage="1">
+                <span>开始空间漫游</span>
+                <span aria-hidden="true">↓</span>
+              </button>
+              <button type="button" class="btn-arch-ghost" id="heroPulseBtn">
+                <span>发射脉冲 [SPACE]</span>
+              </button>
+              <button type="button" class="btn-arch-ghost" id="heroPrintBtn">
+                <span>导出 A4 简历</span>
+              </button>
+            </div>
+            <div class="hero-scroll-hint meta">
+              <span class="scroll-line" aria-hidden="true"></span>
+              <span>MOVE CURSOR TO SWIRL · SPACE TO PULSE · SCROLL TO MORPH</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stages 01–03 dynamically rendered here -->
+      <div id="dynamicStations"></div>
+
+      <!-- Stage 04: Corona Sanctuary Finale -->
+      <section class="scroll-stage" id="stage-4" data-stage-index="4">
+        <div class="frame">
+          <div class="finale-wrap">
+            <span class="meta" style="color:var(--accent-near);" id="finaleEyebrow"></span>
+            <h2 class="finale-title" id="finaleTitle"></h2>
+            <p class="finale-lead" id="finaleLead"></p>
+
+            <div class="archive-matrix" id="archiveMatrix"></div>
+
+            <div class="finale-actions">
+              <a
+                href="https://github.com/ionfog"
+                target="_blank"
+                rel="noreferrer"
+                class="btn-arch-primary"
+              >
+                <span>GITHUB ARCHIVE ↗</span>
+              </a>
+              <button type="button" class="btn-arch-ghost" id="finalePrintBtn">
+                <span>打印 / 导出 A4 简历</span>
+              </button>
+              <button type="button" class="btn-arch-ghost" data-jump-stage="0">
+                <span>返回顶部 ↑</span>
+              </button>
+            </div>
+
+            <div class="finale-foot meta">
+              <span>© 2026 剡尧 / YAN YAO — IONFOG</span>
+              <span>CHINA · UTC+8 · ZERO-BUILD WEBGL</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Architecture Spec Modal -->
+    <div
+      class="modal-backdrop"
+      id="specModalBackdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-hidden="true"
+      aria-label="架构详情"
+    >
+      <div class="spec-modal arch-frame" id="specModalBody"></div>
+    </div>
+
+    <!-- Feedback Toast -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./scripts/app.js"></script>
+  </body>
+</html>

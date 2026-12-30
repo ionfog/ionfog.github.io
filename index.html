@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IONFOG / 交互设计案例库</title>
+<style>
+*{box-sizing:border-box}body{background:#101417;color:#f6f2e9;font:16px/1.65 system-ui;margin:5vw auto;width:min(90%,1160px)}header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;font:14px monospace;letter-spacing:2px;color:#99dece}h1{font:normal clamp(38px,7vw,88px)/1.2 Georgia,serif;margin:50px 0 24px}button,input{border:1px solid #465052;color:inherit;background:none;padding:10px 16px;font:inherit}button{cursor:pointer}button[aria-pressed=true],button:hover{background:#a0dfcf;color:#12191a}input{margin-left:auto;max-width:100%}main{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:24px}article{border-top:1px solid #607174;padding:20px 4px}small,a{color:#9ddfcf}a{text-decoration:none}a:hover{text-decoration:underline}p{color:#c0c7cb}b{color:#ffb584;font-weight:500}h2{font-size:22px}h2 a{color:inherit}
+</style>
+<header>IONFOG &nbsp; // &nbsp; DESIGN INDEX <a href="https://ionfog.github.io/">个人主页 ↗</a></header>
+<h1>Interaction Archive</h1><nav><input type=search placeholder="搜索作品、版本或技术" aria-label="搜索案例"></nav><p id="count" aria-live="polite"></p><main></main>
+<script>
+const nav=document.querySelector('nav'),input=document.querySelector('input'),main=document.querySelector('main'),statusLine=document.querySelector('#count')
+function add(parent,tag,text){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+fetch('./README.md').then(r=>{if(!r.ok)throw Error();return r.text()}).then(md=>{
+const rows=md.split('\n').filter(s=>/^\| \d{4}-/.test(s)).map(s=>s.split('|').slice(1,-1).map(t=>t.trim())).sort((a,b)=>b[0].localeCompare(a[0]))
+let filter='全部'
+function show(){
+main.replaceChildren()
+for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===filter)
+for(const row of rows){
+const [date,type,link,version,focus,tip]=row
+if((filter!=='全部'&&type!==filter)||!row.join(' ').toLowerCase().includes(input.value.trim().toLowerCase()))continue
+const match=link.match(/^\[([^\]]+)\]\((https:\/\/[^\s]+|\.\/v[345]\/)\)$/)
+if(!match)continue
+const card=add(main,'article','')
+add(card,'small',version+'  /  '+type+'  ·  '+date)
+const a=add(add(card,'h2',''),'a',match[1]+' ↗');a.href=match[2];a.target='_blank';a.rel='noopener noreferrer'
+add(card,'b',focus);add(card,'p',tip)
+}
+statusLine.textContent=main.children.length+' 个案例 · '+(main.children.length?'点击标题查看原作':'请更换关键词或分类')
+}
+for(const type of new Set(['全部',...rows.map(r=>r[1])])){const b=add(nav,'button',type);nav.insertBefore(b,input);b.onclick=()=>{filter=type;show()}}
+input.oninput=show;show()
+}).catch(()=>statusLine.textContent='请按 README 说明启动本地 HTTP 服务并检查目录。')
+</script></html>
