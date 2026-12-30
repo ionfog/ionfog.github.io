@@ -1,0 +1,53 @@
+/* ==========================================================================
+   IONFOG v3 — KINETIC 3D SCROLLYTELLING DESIGN TOKENS
+   Deep Obsidian Void · Refractive Smoked Glass · Bi-Thermal Ion Accents
+   ========================================================================== */
+
+:root {
+  /* Deep Space Ground */
+  --bg-void: #030408;
+  --bg-void-soft: #070a12;
+
+  /* Refractive Smoked Glass */
+  --glass-bg: rgba(7, 10, 18, 0.62);
+  --glass-bg-strong: rgba(8, 11, 20, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.13);
+  --glass-border-hover: rgba(255, 255, 255, 0.28);
+
+  /* Ink Hierarchy */
+  --ink-primary: #f5f7fa;
+  --ink-secondary: #a2adbf;
+  --ink-muted: #687489;
+
+  /* Bi-Thermal Ion Palette (mirrors the 48k WebGL particle shader) */
+  --accent-champagne: #e8c99b;
+  --accent-champagne-soft: rgba(232, 201, 155, 0.14);
+  --accent-ice: #86c5f8;
+  --accent-ice-soft: rgba(134, 197, 248, 0.14);
+
+  /* Editorial Typography */
+  --font-serif-en: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-display-en: "Syne", "Segoe UI", sans-serif;
+  --font-serif-zh: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --font-sans-zh: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+
+  /* Layout */
+  --max-w: 1480px;
+  --gutter: clamp(18px, 3.6vw, 52px);
+  --topbar-h: 64px;
+
+  /* Motion */
+  --ease-kinetic: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 180ms;
+  --dur-base: 320ms;
+  --dur-slow: 720ms;
+
+  /* Layers */
+  --z-webgl: 0;
+  --z-vignette: 1;
+  --z-content: 10;
+  --z-hud: 40;
+  --z-modal: 80;
+  --z-toast: 100;
+}
