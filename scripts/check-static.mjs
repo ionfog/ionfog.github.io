@@ -9,6 +9,11 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
   if (!entry.isDirectory() || entry.name === 'resume') continue
   if ((await readdir(resolve(root, entry.name))).includes('index.html')) cases.push('/' + entry.name + '/')
 }
+const networkToolboxLinks = new Set([
+  'https://github.com/ionfog/network-toolbox',
+  'https://github.com/ionfog/network-toolbox/blob/main/examples/report.md',
+  'https://github.com/ionfog/network-toolbox/blob/main/README_CN.md',
+])
 const pages = ['/', '/resume/', ...cases]
 let checks = 0
 function verify(test, label) { assert.ok(test, label); checks++; console.log('PASS ' + label) }
@@ -18,7 +23,11 @@ for (const route of pages) {
   verify(!/[\u0000\uFFFD]/.test(html) && html.includes('</html>'), route + ' complete UTF-8 HTML')
   verify(/<html[^>]*lang="zh-CN"/.test(html), route + ' language')
   const externalLinks = [...html.matchAll(/\bhref="(https?:\/\/[^"]+)"/g)].map(match => new URL(match[1]))
-  verify(externalLinks.every(url => url.origin === 'https://ionfog.github.io' || url.href === 'https://github.com/ionfog'), route + ' public links only')
+  verify(externalLinks.every(url =>
+    url.origin === 'https://ionfog.github.io' ||
+    url.href === 'https://github.com/ionfog' ||
+    (route === '/network-toolbox/' && networkToolboxLinks.has(url.href))
+  ), route + ' public links only')
   verify(html.includes('id="global-field"'), route + ' full viewport effects')
   verify(!/data-motion-toggle|id="motion"|动效开关|关闭动效|开启动效/.test(html), route + ' no manual motion toggle')
   verify(!html.includes('[object Object]') && !/\b(?:href|src|id)="undefined"/.test(html), route + ' valid output')
